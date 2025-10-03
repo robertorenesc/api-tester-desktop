@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import {
+    Box,
+    List,
+    ListItem,
+    ListItemButton,
+    ListItemText,
+    Button,
+    TextField,
+    IconButton,
+    Typography,
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { type Parameter } from '../RequestPanel/RequestPanelOptions/ParameterTable'
+
+export interface Environment {
+    id: string
+    name: string
+    variables: Parameter[]
+}
+
+interface EnvironmentsPanelProps {
+    environments: Environment[]
+    selectedEnvId: string
+    onEnvironmentsChange: (environments: Environment[]) => void
+    onSelectEnvironment: (id: string) => void
+}
+
+const EnvironmentsPanel = ({
+    environments,
+    selectedEnvId,
+    onEnvironmentsChange,
+    onSelectEnvironment,
+}: EnvironmentsPanelProps) => {
+    const [newEnvName, setNewEnvName] = useState('')
+    const [isAddingEnv, setIsAddingEnv] = useState(false)
+
+    const handleAddEnvironment = () => {
+        if (newEnvName.trim()) {
+            const newEnv: Environment = {
+                id: crypto.randomUUID(),
+                name: newEnvName.trim(),
+                variables: [{ id: crypto.randomUUID(), key: '', value: '' }],
+            }
+            onEnvironmentsChange([...environments, newEnv])
+            onSelectEnvironment(newEnv.id)
+            setNewEnvName('')
+            setIsAddingEnv(false)
+        }
+    }
+
+    const handleDeleteEnvironment = (id: string) => {
+        if (environments.length === 1) return // Don't delete the last environment
+
+        const newEnvs = environments.filter(env => env.id !== id)
+        onEnvironmentsChange(newEnvs)
+
+        if (selectedEnvId === id) {
+            onSelectEnvironment(newEnvs[0]?.id || '')
+        }
+    }
+
+    return (
+        <Box
+            sx={{
+                width: 250,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 1,
+                display: 'flex',
+                flexDirection: 'column',
+            }}
+        >
+            <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                    Environments
+                </Typography>
+            </Box>
+            <List sx={{ flex: 1, overflow: 'auto', p: 0 }}>
+                {environments.map(env => (
+                    <ListItem
+                        key={env.id}
+                        disablePadding
+                        secondaryAction={
+                            environments.length > 1 && (
+                                <IconButton
+                                    edge="end"
+                                    size="small"
+                                    onClick={() => handleDeleteEnvironment(env.id)}
+                                >
+                                    <DeleteIcon fontSize="small" />
+                                </IconButton>
+                            )
+                        }
+                    >
+                        <ListItemButton
+                            selected={env.id === selectedEnvId}
+                            onClick={() => onSelectEnvironment(env.id)}
+                        >
+                            <ListItemText primary={env.name} />
+                        </ListItemButton>
+                    </ListItem>
+                ))}
+            </List>
+            <Box sx={{ p: 1, borderTop: 1, borderColor: 'divider' }}>
+                {isAddingEnv ? (
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                        <TextField
+                            size="small"
+                            fullWidth
+                            placeholder="Environment name"
+                            value={newEnvName}
+                            onChange={(e) => setNewEnvName(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleAddEnvironment()
+                                if (e.key === 'Escape') {
+                                    setIsAddingEnv(false)
+                                    setNewEnvName('')
+                                }
+                            }}
+                            autoFocus
+                        />
+                        <Button size="small" onClick={handleAddEnvironment}>
+                            Add
+                        </Button>
+                    </Box>
+                ) : (
+                    <Button
+                        fullWidth
+                        startIcon={<AddIcon />}
+                        onClick={() => setIsAddingEnv(true)}
+                        size="small"
+                    >
+                        Add Environment
+                    </Button>
+                )}
+            </Box>
+        </Box>
+    )
+}
+
+export default EnvironmentsPanel
