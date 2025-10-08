@@ -5,9 +5,11 @@ import SaveIcon from '@mui/icons-material/Save'
 interface RequestPanelHeaderProps {
     name: string
     onNameChange: (name: string) => void
+    onSave: () => void
+    canSave?: boolean
 }
 
-const RequestPanelHeader = ({ name, onNameChange }: RequestPanelHeaderProps) => {
+const RequestPanelHeader = ({ name, onNameChange, onSave, canSave = true }: RequestPanelHeaderProps) => {
     const [isEditing, setIsEditing] = useState(false)
     const [tempName, setTempName] = useState(name)
 
@@ -42,10 +44,6 @@ const RequestPanelHeader = ({ name, onNameChange }: RequestPanelHeaderProps) => 
         setTempName(event.target.value)
     }
 
-    const handleSave = () => {
-        // Placeholder for save functionality
-    }
-
     return (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
             <Box>
@@ -61,7 +59,7 @@ const RequestPanelHeader = ({ name, onNameChange }: RequestPanelHeaderProps) => 
                     />
                 ) : (
                     <Typography
-                        variant="h6"
+                        variant="subtitle1"
                         onClick={handleClick}
                         sx={{
                             cursor: 'pointer',
@@ -72,6 +70,7 @@ const RequestPanelHeader = ({ name, onNameChange }: RequestPanelHeaderProps) => 
                             px: 1,
                             py: 0.5,
                             borderRadius: 1,
+                            fontWeight: 600,
                         }}
                     >
                         {name}
@@ -81,7 +80,8 @@ const RequestPanelHeader = ({ name, onNameChange }: RequestPanelHeaderProps) => 
             <Button
                 variant="contained"
                 startIcon={<SaveIcon />}
-                onClick={handleSave}
+                onClick={onSave}
+                disabled={!canSave}
             >
                 Save
             </Button>

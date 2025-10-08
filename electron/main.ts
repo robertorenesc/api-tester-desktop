@@ -1,10 +1,15 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import fs from 'node:fs/promises'
+import os from 'node:os'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 let mainWindow: BrowserWindow | null = null
+
+// Path to the config file in user's home directory
+const CONFIG_FILE = path.join(os.homedir(), '.api-tester')
 
 const createWindow = () => {
     // Create the browser window.
@@ -14,12 +19,12 @@ const createWindow = () => {
         minWidth: 800,
         minHeight: 600,
         webPreferences: {
-            preload: path.join(__dirname, 'preload.js'),
+            preload: path.join(__dirname, 'preload.mjs'),
             nodeIntegration: false,
             contextIsolation: true,
         },
-        titleBarStyle: 'hiddenInset', // macOS native look
-        trafficLightPosition: { x: 10, y: 10 }, // Position traffic lights for macOS
+        titleBarStyle: 'hidden', // Hide title bar to create custom draggable area
+        trafficLightPosition: { x: 15, y: 15 }, // Position traffic lights for macOS
     })
 
     // Load the app
@@ -59,5 +64,34 @@ app.on('window-all-closed', () => {
     }
 })
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and import them here.
+// File System IPC Handlers
+ipcMain.handle('storage:load', async () => {
+    try {
+        const data = await fs.readFile(CONFIG_FILE, 'utf-8')
+        return { success: true, data: JSON.parse(data) }
+    } catch (error) {
+        // File doesn't exist or can't be read
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+            return { success: false, error: 'File not found' }
+        }
+        return { success: false, error: (error as Error).message }
+    }
+})
+
+ipcMain.handle('storage:save', async (_event, data: string) => {
+    try {
+        await fs.writeFile(CONFIG_FILE, data, 'utf-8')
+        return { success: true }
+    } catch (error) {
+        return { success: false, error: (error as Error).message }
+    }
+})
+
+ipcMain.handle('storage:exists', async () => {
+    try {
+        await fs.access(CONFIG_FILE)
+        return { success: true, exists: true }
+    } catch {
+        return { success: true, exists: false }
+    }
+})

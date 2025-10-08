@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Box, RadioGroup, FormControlLabel, Radio, Button } from '@mui/material'
 import CodeMirror from '@uiw/react-codemirror'
 import { json } from '@codemirror/lang-json'
@@ -7,19 +7,44 @@ import ParameterTable, { type Parameter } from './ParameterTable'
 
 type BodyType = 'none' | 'form-urlencoded' | 'json'
 
-const RequestBody = () => {
+interface RequestBodyProps {
+    body: string
+    onChange: (body: string) => void
+}
+
+const RequestBody = ({ body, onChange }: RequestBodyProps) => {
     const [bodyType, setBodyType] = useState<BodyType>('none')
     const [jsonContent, setJsonContent] = useState('')
     const [formData, setFormData] = useState<Parameter[]>([
         { id: crypto.randomUUID(), key: '', value: '' }
     ])
 
+    // Initialize body type and content from prop
+    useEffect(() => {
+        if (body) {
+            // Try to parse as JSON
+            try {
+                JSON.parse(body)
+                setBodyType('json')
+                setJsonContent(body)
+            } catch {
+                // Not JSON, assume it's empty or form data
+                setBodyType('none')
+            }
+        }
+    }, [])
+
     const handleBodyTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setBodyType(event.target.value as BodyType)
+        const newType = event.target.value as BodyType
+        setBodyType(newType)
+        if (newType === 'none') {
+            onChange('')
+        }
     }
 
     const handleJsonChange = (value: string) => {
         setJsonContent(value)
+        onChange(value)
     }
 
     const handleFormatJson = () => {

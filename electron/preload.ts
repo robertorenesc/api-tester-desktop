@@ -1,26 +1,22 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+interface StorageResponse<T = unknown> {
+    success: boolean
+    data?: T
+    error?: string
+    exists?: boolean
+}
+
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
 contextBridge.exposeInMainWorld('electron', {
-    // Example: Send message to main process
-    send: (channel: string, data: unknown) => {
-        // Whitelist channels
-        const validChannels = ['toMain']
-        if (validChannels.includes(channel)) {
-            ipcRenderer.send(channel, data)
-        }
-    },
-    // Example: Receive message from main process
-    receive: (channel: string, func: (...args: unknown[]) => void) => {
-        const validChannels = ['fromMain']
-        if (validChannels.includes(channel)) {
-            // Deliberately strip event as it includes `sender`
-            ipcRenderer.on(channel, (_event, ...args) => func(...args))
-        }
-    },
-    // Add platform info
+    // Platform info
     platform: process.platform,
-})
 
-// You can add more APIs here as needed for your application
+    // Storage API
+    storage: {
+        load: (): Promise<StorageResponse> => ipcRenderer.invoke('storage:load'),
+        save: (data: string): Promise<StorageResponse> => ipcRenderer.invoke('storage:save', data),
+        exists: (): Promise<StorageResponse> => ipcRenderer.invoke('storage:exists'),
+    },
+})

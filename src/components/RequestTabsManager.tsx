@@ -1,16 +1,22 @@
-import { useState } from 'react'
-import { Box, Tabs, Tab, IconButton, Button } from '@mui/material'
+import { useState, useImperativeHandle, forwardRef } from 'react'
+import { Box, Tabs, Tab, Button } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import RequestPanel from './RequestPanel/RequestPanel'
 import VariablesDialog from './VariablesDialog/VariablesDialog'
+import type { RequestData } from '../types/storage'
 
 interface RequestTab {
     id: string
     name: string
+    requestData?: RequestData
 }
 
-const RequestTabsManager = () => {
+export interface RequestTabsManagerRef {
+    openRequest: (requestData: RequestData) => void
+}
+
+const RequestTabsManager = forwardRef<RequestTabsManagerRef>((props, ref) => {
     const [tabs, setTabs] = useState<RequestTab[]>([
         { id: crypto.randomUUID(), name: 'Request 1' }
     ])
@@ -29,6 +35,31 @@ const RequestTabsManager = () => {
         setTabs([...tabs, newTab])
         setActiveTab(tabs.length)
     }
+
+    const openRequest = (requestData: RequestData) => {
+        // Check if tab with this name already exists
+        const existingTabIndex = tabs.findIndex(tab => tab.name === requestData.title)
+
+        if (existingTabIndex !== -1) {
+            // Tab already exists, just switch to it
+            setActiveTab(existingTabIndex)
+            return
+        }
+
+        // Create new tab with request data
+        const newTab: RequestTab = {
+            id: crypto.randomUUID(),
+            name: requestData.title,
+            requestData
+        }
+        setTabs([...tabs, newTab])
+        setActiveTab(tabs.length)
+    }
+
+    // Expose openRequest method to parent
+    useImperativeHandle(ref, () => ({
+        openRequest
+    }))
 
     const handleCloseTab = (index: number, event: React.MouseEvent) => {
         event.stopPropagation()
@@ -69,6 +100,10 @@ const RequestTabsManager = () => {
                             borderBottom: 'none',
                             borderRadius: '4px 4px 0 0',
                             marginRight: '4px',
+                            maxWidth: 200,
+                            minWidth: 100,
+                            minHeight: 48,
+                            paddingY: 0.5,
                             '&.Mui-selected': {
                                 backgroundColor: 'background.paper',
                             },
@@ -79,21 +114,43 @@ const RequestTabsManager = () => {
                         <Tab
                             key={tab.id}
                             label={
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                    <span>{tab.name}</span>
+                                <Box sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 1,
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                }}>
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                            flex: 1,
+                                        }}
+                                        title={tab.name}
+                                    >
+                                        {tab.name}
+                                    </Box>
                                     {tabs.length > 1 && (
-                                        <IconButton
-                                            size="small"
+                                        <Box
+                                            component="span"
                                             onClick={(e) => handleCloseTab(index, e)}
                                             sx={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
                                                 padding: 0,
+                                                cursor: 'pointer',
+                                                borderRadius: '4px',
+                                                flexShrink: 0,
                                                 '&:hover': {
                                                     backgroundColor: 'action.hover',
                                                 }
                                             }}
                                         >
                                             <CloseIcon fontSize="small" />
-                                        </IconButton>
+                                        </Box>
                                     )}
                                 </Box>
                             }
@@ -104,7 +161,7 @@ const RequestTabsManager = () => {
                         onClick={handleAddTab}
                         sx={{
                             minWidth: 48,
-                            minHeight: 48,
+                            minHeight: 30
                         }}
                     />
                 </Tabs>
@@ -127,6 +184,7 @@ const RequestTabsManager = () => {
                         <RequestPanel
                             name={tab.name}
                             onNameChange={(newName) => handleNameChange(index, newName)}
+                            initialRequestData={tab.requestData}
                         />
                     )}
                 </Box>
@@ -138,6 +196,8 @@ const RequestTabsManager = () => {
             />
         </Box>
     )
-}
+})
+
+RequestTabsManager.displayName = 'RequestTabsManager'
 
 export default RequestTabsManager

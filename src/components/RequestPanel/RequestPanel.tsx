@@ -4,25 +4,48 @@ import RequestPanelHeader from './RequestPanelHeader'
 import RequestPanelURL from './RequestPanelURL'
 import RequestPanelOptions from './RequestPanelOptions/RequestPanelOptions'
 import RequestPanelResponse from './RequestPanelResponse/RequestPanelResponse'
+import SaveToCollectionDialog from '../SaveToCollectionDialog/SaveToCollectionDialog'
 import { apiService, type HttpMethod, type ApiResponse } from '../../services/ApiService'
 import type { Parameter } from './RequestPanelOptions/ParameterTable'
+import type { RequestData } from '../../types/storage'
 
 interface RequestPanelProps {
     name: string
     onNameChange: (name: string) => void
+    initialRequestData?: RequestData
 }
 
-const RequestPanel = ({ name, onNameChange }: RequestPanelProps) => {
-    const [method, setMethod] = useState<HttpMethod>('GET')
-    const [url, setUrl] = useState('')
+const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelProps) => {
+    const [method, setMethod] = useState<HttpMethod>(initialRequestData?.method as HttpMethod || 'GET')
+    const [url, setUrl] = useState(initialRequestData?.url || '')
     const [response, setResponse] = useState<ApiResponse | null>(null)
     const [isLoading, setIsLoading] = useState(false)
-    const [queryParams, setQueryParams] = useState<Parameter[]>([
-        { id: crypto.randomUUID(), key: '', value: '' }
-    ])
+    const [saveDialogOpen, setSaveDialogOpen] = useState(false)
+    const [isUrlValid, setIsUrlValid] = useState(false)
+    const [headers, setHeaders] = useState<Parameter[]>(() => {
+        if (initialRequestData?.headers) {
+            return Object.entries(initialRequestData.headers).map(([key, value]) => ({
+                id: crypto.randomUUID(),
+                key,
+                value
+            })).concat([{ id: crypto.randomUUID(), key: '', value: '' }])
+        }
+        return [{ id: crypto.randomUUID(), key: '', value: '' }]
+    })
+    const [queryParams, setQueryParams] = useState<Parameter[]>(() => {
+        if (initialRequestData?.parameters) {
+            return Object.entries(initialRequestData.parameters).map(([key, value]) => ({
+                id: crypto.randomUUID(),
+                key,
+                value
+            })).concat([{ id: crypto.randomUUID(), key: '', value: '' }])
+        }
+        return [{ id: crypto.randomUUID(), key: '', value: '' }]
+    })
     const [pathParams, setPathParams] = useState<Parameter[]>([
         { id: crypto.randomUUID(), key: '', value: '' }
     ])
+    const [body, setBody] = useState(initialRequestData?.body || '')
 
     // Parse URL to extract query params
     const parseUrlParams = (urlString: string) => {
@@ -136,6 +159,32 @@ const RequestPanel = ({ name, onNameChange }: RequestPanelProps) => {
         }
     }, [url])
 
+    // Validate URL
+    const validateUrl = (urlString: string) => {
+        if (!urlString) {
+            setIsUrlValid(false)
+            return false
+        }
+
+        try {
+            const urlObj = new URL(urlString)
+            if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+                setIsUrlValid(false)
+                return false
+            }
+            setIsUrlValid(true)
+            return true
+        } catch {
+            setIsUrlValid(false)
+            return false
+        }
+    }
+
+    // Validate URL whenever it changes
+    useEffect(() => {
+        validateUrl(url)
+    }, [url])
+
     // Update URL when query params change
     const handleQueryParamsChange = (params: Parameter[]) => {
         setQueryParams(params)
@@ -170,9 +219,48 @@ const RequestPanel = ({ name, onNameChange }: RequestPanelProps) => {
         }
     }
 
+    const handleSaveRequest = () => {
+        setSaveDialogOpen(true)
+    }
+
+    // Get current request data for saving
+    const getCurrentRequestData = (): RequestData => {
+        // Convert to Record format
+        const headersRecord: Record<string, string> = {}
+        const parameters: Record<string, string> = {}
+
+        // Get headers
+        headers
+            .filter(h => h.key.trim() !== '')
+            .forEach(h => {
+                headersRecord[h.key] = h.value
+            })
+
+        // Get query params
+        queryParams
+            .filter(p => p.key.trim() !== '')
+            .forEach(p => {
+                parameters[p.key] = p.value
+            })
+
+        return {
+            title: name,
+            method,
+            url,
+            headers: headersRecord,
+            parameters,
+            body
+        }
+    }
+
     return (
         <Box sx={{ p: 2 }}>
-            <RequestPanelHeader name={name} onNameChange={onNameChange} />
+            <RequestPanelHeader
+                name={name}
+                onNameChange={onNameChange}
+                onSave={handleSaveRequest}
+                canSave={isUrlValid && !!url}
+            />
             <Box sx={{ mb: 3 }}>
                 <RequestPanelURL
                     method={method}
@@ -195,10 +283,14 @@ const RequestPanel = ({ name, onNameChange }: RequestPanelProps) => {
                     }}
                 >
                     <RequestPanelOptions
+                        headers={headers}
                         queryParams={queryParams}
                         pathParams={pathParams}
+                        body={body}
+                        onHeadersChange={setHeaders}
                         onQueryParamsChange={handleQueryParamsChange}
                         onPathParamsChange={setPathParams}
+                        onBodyChange={setBody}
                     />
                 </Box>
                 <Box
@@ -214,6 +306,13 @@ const RequestPanel = ({ name, onNameChange }: RequestPanelProps) => {
                     <RequestPanelResponse response={response} isLoading={isLoading} />
                 </Box>
             </Box>
+
+            <SaveToCollectionDialog
+                open={saveDialogOpen}
+                onClose={() => setSaveDialogOpen(false)}
+                requestData={getCurrentRequestData()}
+                requestName={name}
+            />
         </Box>
     )
 }

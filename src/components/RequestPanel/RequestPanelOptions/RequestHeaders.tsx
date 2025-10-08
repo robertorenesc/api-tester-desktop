@@ -1,15 +1,15 @@
-import { useState } from 'react'
 import { Box } from '@mui/material'
 import ParameterTable, { type Parameter } from './ParameterTable'
 
-const RequestHeaders = () => {
-    const [headers, setHeaders] = useState<Parameter[]>([
-        { id: crypto.randomUUID(), key: '', value: '' }
-    ])
+interface RequestHeadersProps {
+    headers: Parameter[]
+    onChange: (headers: Parameter[]) => void
+}
 
+const RequestHeaders = ({ headers, onChange }: RequestHeadersProps) => {
     return (
         <Box>
-            <ParameterTable title="Headers" parameters={headers} onChange={setHeaders} />
+            <ParameterTable title="Headers" parameters={headers} onChange={onChange} />
         </Box>
     )
 }

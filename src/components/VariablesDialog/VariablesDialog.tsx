@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { Dialog, DialogTitle, DialogContent, Box, IconButton } from '@mui/material'
+import { useState, useEffect } from 'react'
+import { Dialog, DialogTitle, DialogContent, DialogActions, Box, IconButton, Button } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
-import EnvironmentsPanel, { type Environment } from './EnvironmentsPanel'
+import SaveIcon from '@mui/icons-material/Save'
+import EnvironmentsPanel, { type Environment as LocalEnvironment } from './EnvironmentsPanel'
 import VariablesPanel from './VariablesPanel'
 import { type Parameter } from '../RequestPanel/RequestPanelOptions/ParameterTable'
+import { useAppData } from '../../contexts/AppDataContext'
 
 interface VariablesDialogProps {
     open: boolean
@@ -11,23 +13,60 @@ interface VariablesDialogProps {
 }
 
 const VariablesDialog = ({ open, onClose }: VariablesDialogProps) => {
-    const [environments, setEnvironments] = useState<Environment[]>([
-        {
-            id: crypto.randomUUID(),
-            name: 'Development',
-            variables: [{ id: crypto.randomUUID(), key: '', value: '' }],
-        },
-    ])
-    const [selectedEnvId, setSelectedEnvId] = useState<string>(environments[0]?.id || '')
+    const { environments: storedEnvironments, addEnvironment, updateEnvironment, deleteEnvironment } = useAppData()
+    const [localEnvironments, setLocalEnvironments] = useState<LocalEnvironment[]>([])
+    const [selectedEnvId, setSelectedEnvId] = useState<string>('')
 
-    const selectedEnv = environments.find(env => env.id === selectedEnvId)
+    // Convert stored environments to local format when dialog opens
+    useEffect(() => {
+        if (open) {
+            const converted: LocalEnvironment[] = storedEnvironments.map((env, index) => ({
+                id: `env-${index}`,
+                name: env.name,
+                variables: Object.entries(env.variables).map(([key, value]) => ({
+                    id: crypto.randomUUID(),
+                    key,
+                    value
+                })).concat([{ id: crypto.randomUUID(), key: '', value: '' }])
+            }))
+            setLocalEnvironments(converted)
+            setSelectedEnvId(converted[0]?.id || '')
+        }
+    }, [open, storedEnvironments])
+
+    const selectedEnv = localEnvironments.find(env => env.id === selectedEnvId)
 
     const handleVariablesChange = (variables: Parameter[]) => {
-        setEnvironments(prevEnvs =>
+        setLocalEnvironments(prevEnvs =>
             prevEnvs.map(env =>
                 env.id === selectedEnvId ? { ...env, variables } : env
             )
         )
+    }
+
+    const handleSave = () => {
+        // Clear existing environments
+        const envCount = storedEnvironments.length
+        for (let i = envCount - 1; i >= 0; i--) {
+            deleteEnvironment(i)
+        }
+
+        // Convert local environments to storage format and save
+        localEnvironments.forEach(env => {
+            const variables: Record<string, string> = {}
+            env.variables
+                .filter(v => v.key.trim() !== '')
+                .forEach(v => {
+                    variables[v.key] = v.value
+                })
+
+            addEnvironment({
+                name: env.name,
+                variables
+            })
+        })
+
+        onClose()
     }
 
     return (
@@ -50,9 +89,9 @@ const VariablesDialog = ({ open, onClose }: VariablesDialogProps) => {
             <DialogContent>
                 <Box sx={{ display: 'flex', gap: 2, minHeight: 400 }}>
                     <EnvironmentsPanel
-                        environments={environments}
+                        environments={localEnvironments}
                         selectedEnvId={selectedEnvId}
-                        onEnvironmentsChange={setEnvironments}
+                        onEnvironmentsChange={setLocalEnvironments}
                         onSelectEnvironment={setSelectedEnvId}
                     />
                     <VariablesPanel
@@ -61,6 +100,16 @@ const VariablesDialog = ({ open, onClose }: VariablesDialogProps) => {
                     />
                 </Box>
             </DialogContent>
+            <DialogActions>
+                <Button onClick={onClose}>Cancel</Button>
+                <Button
+                    onClick={handleSave}
+                    variant="contained"
+                    startIcon={<SaveIcon />}
+                >
+                    Save
+                </Button>
+            </DialogActions>
         </Dialog>
     )
 }

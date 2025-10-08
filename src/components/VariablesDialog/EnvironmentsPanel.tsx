@@ -78,30 +78,50 @@ const EnvironmentsPanel = ({
                 </Typography>
             </Box>
             <List sx={{ flex: 1, overflow: 'auto', p: 0 }}>
-                {environments.map(env => (
-                    <ListItem
-                        key={env.id}
-                        disablePadding
-                        secondaryAction={
-                            environments.length > 1 && (
-                                <IconButton
-                                    edge="end"
-                                    size="small"
-                                    onClick={() => handleDeleteEnvironment(env.id)}
-                                >
-                                    <DeleteIcon fontSize="small" />
-                                </IconButton>
-                            )
-                        }
-                    >
-                        <ListItemButton
-                            selected={env.id === selectedEnvId}
-                            onClick={() => onSelectEnvironment(env.id)}
+                {environments.length > 0 ? (
+                    environments.map(env => (
+                        <ListItem
+                            key={env.id}
+                            disablePadding
+                            secondaryAction={
+                                environments.length > 1 && (
+                                    <IconButton
+                                        edge="end"
+                                        size="small"
+                                        onClick={() => handleDeleteEnvironment(env.id)}
+                                    >
+                                        <DeleteIcon fontSize="small" />
+                                    </IconButton>
+                                )
+                            }
                         >
-                            <ListItemText primary={env.name} />
-                        </ListItemButton>
-                    </ListItem>
-                ))}
+                            <ListItemButton
+                                selected={env.id === selectedEnvId}
+                                onClick={() => onSelectEnvironment(env.id)}
+                            >
+                                <ListItemText primary={env.name} />
+                            </ListItemButton>
+                        </ListItem>
+                    ))
+                ) : (
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            height: '100%',
+                            p: 3,
+                        }}
+                    >
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            align="center"
+                        >
+                            No environments found
+                        </Typography>
+                    </Box>
+                )}
             </List>
             <Box sx={{ p: 1, borderTop: 1, borderColor: 'divider' }}>
                 {isAddingEnv ? (

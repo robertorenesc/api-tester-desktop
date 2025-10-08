@@ -1,34 +1,90 @@
 # API Tester
 
-A modern API testing tool built with React 19, TypeScript, and Material-UI. Available as both a web application and desktop app (Electron) for macOS, Windows, and Linux.
+A modern, desktop-first API testing tool built with React, TypeScript, and Electron. Test REST APIs with a clean, intuitive interface and organize your requests in collections.
 
-## Features
+## ✨ Features
 
-- **Request Management**: Organize API requests in collections
-- **Multi-tab Interface**: Work with multiple requests simultaneously via RequestTabsManager
-- **Request Panel**: Configure HTTP requests with headers, body, and parameters
-- **Variables & Environments**: Manage environment-specific variables for your API requests
-- **Code Editor**: JSON editing with syntax highlighting using CodeMirror
+### 🗂️ Collections & Organization
+- **Collections Management**: Organize API requests into collections with a collapsible tree view
+- **Create Collections**: Add new collections directly from the sidebar
+- **Add Requests**: Create requests within collections with customizable names
+- **Duplicate Prevention**: Automatic validation to prevent duplicate collection and request names
+- **Delete Confirmation**: Safety dialogs when deleting collections or requests
+- **Persistent State**: Tree expansion state is maintained across operations
 
-## Technology Stack
+### 📝 Request Management
+- **Multi-tab Interface**: Work with multiple requests simultaneously
+- **HTTP Methods Support**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
+- **Color-coded Methods**: Visual distinction with color-coded HTTP verbs
+  - GET: Green
+  - POST: Yellow
+  - PUT: Blue
+  - DELETE: Red
+  - Others: Orange
+- **Save to Collections**: Save configured requests to collections with duplicate detection and override confirmation
+- **Quick Access**: Click any saved request to open it in a new tab
 
-- **Frontend**: React 19.1.1 with TypeScript 5.8.x
-- **Desktop**: Electron 38.x with ES modules support
-- **Build Tool**: Vite 7.x with Fast Refresh
-- **UI Framework**: Material-UI v7 (@mui/material, @emotion)
-- **Code Editor**: CodeMirror (@uiw/react-codemirror)
-- **Linting**: ESLint 9.x with TypeScript ESLint and React plugins
+### ⚙️ Request Configuration
+- **URL Builder**: Configure request URLs with real-time validation
+- **Headers**: Add custom HTTP headers with key-value pairs
+- **Query Parameters**: Manage URL query parameters separately
+- **Path Parameters**: Support for parameterized URLs (e.g., `:userId`)
+- **Request Body**: JSON body editor with syntax highlighting (CodeMirror)
+- **Auto-sync**: Query parameters automatically sync with URL changes
 
-## Getting Started
+### 🌍 Environment Variables
+- **Multiple Environments**: Create and manage different environments (dev, staging, production)
+- **Variable Management**: Define environment-specific variables with key-value pairs
+- **Quick Access**: Access variables dialog from the main interface
+
+### 💾 Persistent Storage
+- **Auto-save**: All data automatically saved with 1-second debounce
+- **File-based Storage**: Data stored in `~/.api-tester` in user's home directory
+- **Cross-platform**: Works on macOS, Windows, and Linux
+- **Fallback Support**: localStorage fallback for web version
+
+### 🎨 User Interface
+- **Material-UI Design**: Clean, modern interface using Material-UI v7
+- **Dark Mode Support**: Respects system theme preferences
+- **Draggable Window**: Custom title bar with draggable header area (macOS)
+- **Responsive Layout**: Collapsible sidebar and flexible panels
+- **Text Truncation**: Long request names show ellipsis with tooltip
+- **Compact Tabs**: Optimized tab height for better space usage
+
+## 🛠️ Technology Stack
+
+### Frontend
+- **React**: 19.1.1 with functional components and hooks
+- **TypeScript**: 5.8.x with strict type checking
+- **Material-UI**: v7 (@mui/material, @emotion)
+- **CodeMirror**: @uiw/react-codemirror for JSON editing
+
+### Desktop
+- **Electron**: 38.x with ES modules support
+- **IPC Communication**: Secure IPC handlers for file system operations
+- **Context Isolation**: Enabled for security
+- **Custom Title Bar**: Hidden title bar with custom draggable area
+
+### Build & Development
+- **Vite**: 7.x with Fast Refresh/HMR
+- **TypeScript ESM**: Full ES modules support
+- **Electron Builder**: Multi-platform builds
+- **ESLint**: 9.x with TypeScript and React plugins
+
+## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js (v18 or higher recommended)
+- Node.js v18 or higher
 - npm or yarn
 
 ### Installation
 
 ```bash
+# Clone the repository
+git clone <repository-url>
+cd api-tester
+
 # Install dependencies
 npm install
 ```
@@ -56,9 +112,14 @@ npm run preview
 npm run electron:dev
 ```
 
+The app will open with DevTools enabled. Changes to the code will trigger Hot Module Replacement.
+
 ### Building Desktop Applications
 
-Before building, make sure to add app icons to the `build/` folder. See [build/README.md](build/README.md) for details.
+Before building, ensure you have app icons in the `build/` folder:
+- `build/icon.icns` for macOS
+- `build/icon.ico` for Windows
+- `build/icon.png` for Linux
 
 #### macOS
 ```bash
@@ -69,11 +130,17 @@ npm run electron:build:mac
 npm run electron:build:mac-universal
 ```
 
+Outputs: DMG installer and ZIP archive in `release/`
+
 #### Windows
 ```bash
-# Build for Windows (x64)
+# Build for Windows (x64 and x86)
 npm run electron:build:win
 ```
+
+Outputs: NSIS installer and portable executable in `release/`
+
+**Note**: Building for Windows on macOS requires Wine.
 
 #### All Platforms
 ```bash
@@ -81,59 +148,186 @@ npm run electron:build:win
 npm run electron:build:all
 ```
 
-**Note**: Building for Windows on macOS requires Wine. Building for macOS on Windows/Linux is not supported.
+Outputs: Platform-specific packages in `release/`
 
-Built applications will be in the `release/` folder.
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 api-tester/
+├── electron/
+│   ├── main.ts                    # Electron main process
+│   └── preload.ts                 # Preload script for IPC
 ├── src/
 │   ├── components/
-│   │   ├── CollectionsPanel/    # Collections sidebar
-│   │   ├── RequestPanel/         # Request configuration UI
-│   │   ├── VariablesDialog/      # Environment variables dialog
-│   │   ├── Header.tsx            # App header
-│   │   ├── MainMenu.tsx          # Main navigation menu
-│   │   └── RequestTabsManager.tsx # Tab management for requests
-│   ├── services/                 # API and business logic
-│   ├── App.tsx                   # Main application component
-│   ├── main.tsx                  # Application entry point
-│   └── theme.ts                  # MUI theme configuration
-├── public/                       # Static assets
-├── vite.config.ts               # Vite configuration
-├── tsconfig.json                # TypeScript configuration
-└── package.json                 # Project dependencies
+│   │   ├── CollectionsPanel/       # Collections sidebar
+│   │   │   ├── CollectionsPanel.tsx    # Main panel component
+│   │   │   ├── CollectionTree.tsx      # Tree structure
+│   │   │   ├── CollectionFolder.tsx    # Folder/collection items
+│   │   │   └── CollectionItem.tsx      # Request items
+│   │   ├── RequestPanel/           # Request configuration
+│   │   │   ├── RequestPanel.tsx        # Main request panel
+│   │   │   ├── RequestPanelHeader.tsx  # Title and save button
+│   │   │   ├── RequestPanelURL.tsx     # Method and URL input
+│   │   │   ├── RequestPanelOptions/    # Headers, params, body
+│   │   │   └── RequestPanelResponse/   # Response viewer
+│   │   ├── VariablesDialog/        # Environment variables
+│   │   │   ├── VariablesDialog.tsx     # Main dialog
+│   │   │   ├── VariablesPanel.tsx      # Variables tab
+│   │   │   └── EnvironmentsPanel.tsx   # Environments tab
+│   │   ├── SaveToCollectionDialog/ # Save request dialog
+│   │   ├── Header.tsx              # App header with draggable area
+│   │   ├── MainMenu.tsx            # Navigation menu
+│   │   └── RequestTabsManager.tsx  # Tab management
+│   ├── contexts/
+│   │   └── AppDataContext.tsx      # Global state management
+│   ├── services/
+│   │   ├── ApiService.ts           # HTTP request execution
+│   │   └── StorageService.ts       # File/localStorage operations
+│   ├── types/
+│   │   └── storage.ts              # TypeScript interfaces
+│   ├── App.tsx                     # Main application component
+│   ├── main.tsx                    # Application entry point
+│   ├── theme.ts                    # MUI theme configuration
+│   └── electron.d.ts               # Electron type declarations
+├── public/                         # Static assets
+├── build/                          # App icons for builds
+├── dist/                           # Compiled web app (generated)
+├── dist-electron/                  # Compiled Electron (generated)
+├── release/                        # Built applications (generated)
+├── vite.config.ts                 # Vite configuration
+├── tsconfig.json                  # TypeScript root config
+├── tsconfig.app.json              # App TypeScript config
+├── tsconfig.node.json             # Node/Vite TypeScript config
+├── eslint.config.js               # ESLint configuration
+└── package.json                   # Dependencies and scripts
 ```
 
-## TypeScript Configuration
+## 💾 Data Storage
 
-The project uses TypeScript project references with separate configurations:
-- `tsconfig.app.json` - Application code configuration
-- `tsconfig.node.json` - Build tooling (Vite) configuration
-- `tsconfig.json` - Root configuration that references both
+### Storage Location
+- **Electron**: `~/.api-tester` in user's home directory
+- **Web**: Browser localStorage
 
-## ESLint Configuration
+### Data Structure
+```json
+{
+  "collections": [
+    {
+      "name": "My API",
+      "requests": [
+        {
+          "title": "Get Users",
+          "method": "GET",
+          "url": "https://api.example.com/users",
+          "headers": {
+            "Authorization": "Bearer token"
+          },
+          "parameters": {
+            "page": "1"
+          },
+          "body": ""
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "Development",
+      "variables": {
+        "baseUrl": "https://dev.api.example.com",
+        "apiKey": "dev-key"
+      }
+    }
+  ]
+}
+```
 
-Uses ESLint 9.x flat config format with:
+### Auto-save Behavior
+- Changes are automatically saved 1 second after the last modification
+- No manual save action required
+- Data persists across app restarts
+
+## 🎯 Key Features Explained
+
+### Collections Tree
+- **Collapsible folders**: Click to expand/collapse collections
+- **Add requests**: Click + icon on any collection
+- **Delete items**: Click trash icon (with confirmation dialog)
+- **Persistent state**: Expanded/collapsed state maintained during operations
+- **Color-coded methods**: HTTP verbs displayed with distinct colors
+
+### Request Tabs
+- **Multiple tabs**: Work on several requests simultaneously
+- **Tab management**: Close individual tabs, add new tabs
+- **Duplicate prevention**: Opening the same request switches to existing tab
+- **Compact design**: Optimized tab height with text truncation
+
+### Save Functionality
+- **Duplicate detection**: Warns if request name exists in collection
+- **Override option**: Choose to replace existing request or cancel
+- **Collection creation**: Create new collections from save dialog
+- **Title validation**: Request title is required field
+
+### Variables & Environments
+- **Environment switching**: Select active environment
+- **Variable interpolation**: Use variables in requests (planned feature)
+- **Multiple environments**: Separate configs for dev, staging, production
+
+## 🔧 Configuration
+
+### TypeScript
+The project uses TypeScript project references:
+- **tsconfig.app.json**: Application code with strict mode
+- **tsconfig.node.json**: Build tooling (Vite)
+- **tsconfig.json**: Root configuration
+
+### ESLint
+Uses ESLint 9.x flat config with:
 - TypeScript ESLint recommended rules
-- React Hooks recommended-latest rules
-- React Refresh Vite-specific rules
-- ECMAScript 2020 with browser globals
+- React Hooks recommended-latest
+- React Refresh for Vite HMR
+- Browser and ES2020 globals
 
-## Contributing
+### Electron
+- **ES Modules**: Full ESM support in both main and renderer
+- **IPC Security**: Context isolation enabled
+- **File Access**: Secure IPC handlers for file operations
+- **Custom Title Bar**: macOS traffic light positioning
+
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## License
+## 📝 License
 
 This project is private and not licensed for public use.
 
-## Development Status
+## 🐛 Known Issues
 
-This project is in active development. Features are being added regularly based on the roadmap in [Requirements.md](Requirements.md).
+- Variable interpolation in requests not yet implemented
+- Path parameters display but are not yet validated
+- Response headers could have better formatting
+
+## 🗺️ Roadmap
+
+- [ ] Variable interpolation in requests
+- [ ] Request history
+- [ ] Response formatting and search
+- [ ] Import/export collections (Postman format)
+- [ ] Authentication helpers (OAuth, API Key)
+- [ ] Request chaining and testing
+- [ ] WebSocket support
+- [ ] GraphQL support
+
+## 💬 Support
+
+For issues, questions, or contributions, please open an issue on the repository.
+
+---
+
+**Version**: 0.0.0
+**Built with** ❤️ **using React, TypeScript, and Electron**

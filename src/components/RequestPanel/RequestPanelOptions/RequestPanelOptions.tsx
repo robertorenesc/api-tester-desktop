@@ -20,13 +20,26 @@ const TabPanel = ({ children, value, index }: TabPanelProps) => {
 }
 
 interface RequestPanelOptionsProps {
+    headers: Parameter[]
     queryParams: Parameter[]
     pathParams: Parameter[]
+    body: string
+    onHeadersChange: (params: Parameter[]) => void
     onQueryParamsChange: (params: Parameter[]) => void
     onPathParamsChange: (params: Parameter[]) => void
+    onBodyChange: (body: string) => void
 }
 
-const RequestPanelOptions = ({ queryParams, pathParams, onQueryParamsChange, onPathParamsChange }: RequestPanelOptionsProps) => {
+const RequestPanelOptions = ({
+    headers,
+    queryParams,
+    pathParams,
+    body,
+    onHeadersChange,
+    onQueryParamsChange,
+    onPathParamsChange,
+    onBodyChange
+}: RequestPanelOptionsProps) => {
     const [tabValue, setTabValue] = useState(0)
 
     const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
@@ -43,7 +56,10 @@ const RequestPanelOptions = ({ queryParams, pathParams, onQueryParamsChange, onP
                 </Tabs>
             </Box>
             <TabPanel value={tabValue} index={0}>
-                <RequestHeaders />
+                <RequestHeaders
+                    headers={headers}
+                    onChange={onHeadersChange}
+                />
             </TabPanel>
             <TabPanel value={tabValue} index={1}>
                 <RequestParameters
@@ -54,7 +70,10 @@ const RequestPanelOptions = ({ queryParams, pathParams, onQueryParamsChange, onP
                 />
             </TabPanel>
             <TabPanel value={tabValue} index={2}>
-                <RequestBody />
+                <RequestBody
+                    body={body}
+                    onChange={onBodyChange}
+                />
             </TabPanel>
         </Box>
     )

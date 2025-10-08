@@ -18,9 +18,12 @@ interface CollectionTreeProps {
     collections: Collection[]
     onCollectionsChange: (collections: Collection[]) => void
     onRequestSelect: (collectionId: string, requestId: string) => void
+    onDeleteCollection: (collectionId: string) => void
+    onDeleteRequest: (collectionId: string, requestId: string) => void
+    onAddRequest: (collectionId: string, requestName: string) => void
 }
 
-const CollectionTree = ({ collections, onCollectionsChange, onRequestSelect }: CollectionTreeProps) => {
+const CollectionTree = ({ collections, onCollectionsChange, onRequestSelect, onDeleteCollection, onDeleteRequest, onAddRequest }: CollectionTreeProps) => {
     const [expandedCollections, setExpandedCollections] = useState<Set<string>>(new Set())
 
     const toggleCollection = (id: string) => {
@@ -33,33 +36,6 @@ const CollectionTree = ({ collections, onCollectionsChange, onRequestSelect }: C
         setExpandedCollections(newExpanded)
     }
 
-    const handleAddRequest = (collectionId: string, requestName: string) => {
-        const newRequest: Request = {
-            id: crypto.randomUUID(),
-            name: requestName,
-            method: 'GET',
-        }
-        const updatedCollections = collections.map(col =>
-            col.id === collectionId
-                ? { ...col, requests: [...col.requests, newRequest] }
-                : col
-        )
-        onCollectionsChange(updatedCollections)
-    }
-
-    const handleDeleteRequest = (collectionId: string, requestId: string) => {
-        const updatedCollections = collections.map(col =>
-            col.id === collectionId
-                ? { ...col, requests: col.requests.filter(req => req.id !== requestId) }
-                : col
-        )
-        onCollectionsChange(updatedCollections)
-    }
-
-    const handleDeleteCollection = (collectionId: string) => {
-        onCollectionsChange(collections.filter(col => col.id !== collectionId))
-    }
-
     return (
         <List sx={{ p: 0 }}>
             {collections.map(collection => (
@@ -68,9 +44,9 @@ const CollectionTree = ({ collections, onCollectionsChange, onRequestSelect }: C
                     collection={collection}
                     isExpanded={expandedCollections.has(collection.id)}
                     onToggle={toggleCollection}
-                    onDelete={handleDeleteCollection}
-                    onAddRequest={handleAddRequest}
-                    onDeleteRequest={handleDeleteRequest}
+                    onDelete={onDeleteCollection}
+                    onAddRequest={onAddRequest}
+                    onDeleteRequest={onDeleteRequest}
                     onRequestSelect={onRequestSelect}
                 />
             ))}

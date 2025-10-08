@@ -1,28 +1,23 @@
-import { useState } from 'react'
+import { useRef } from 'react'
 import { Box } from '@mui/material'
-import Header from './components/Header'
-import MainMenu from './components/MainMenu'
 import CollectionsPanel from './components/CollectionsPanel/CollectionsPanel'
-import RequestTabsManager from './components/RequestTabsManager'
+import RequestTabsManager, { type RequestTabsManagerRef } from './components/RequestTabsManager'
+import Header from './components/Header'
+import type { RequestData } from './types/storage'
 
 const App = () => {
-    const [menuOpen, setMenuOpen] = useState(false)
+    const tabsManagerRef = useRef<RequestTabsManagerRef>(null)
 
-    const handleMenuToggle = () => {
-        setMenuOpen(!menuOpen)
-    }
-
-    const handleMenuClose = () => {
-        setMenuOpen(false)
+    const handleRequestClick = (requestData: RequestData) => {
+        tabsManagerRef.current?.openRequest(requestData)
     }
 
     return (
         <Box>
-            <Header onMenuClick={handleMenuToggle} />
-            <MainMenu open={menuOpen} onClose={handleMenuClose} />
+            <Header />
             <Box sx={{ display: 'flex' }}>
-                <CollectionsPanel />
-                <RequestTabsManager />
+                <CollectionsPanel onRequestClick={handleRequestClick} />
+                <RequestTabsManager ref={tabsManagerRef} />
             </Box>
         </Box>
     )
