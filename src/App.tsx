@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import { Box } from '@mui/material'
+import { Box, Typography } from '@mui/material'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
 import CollectionsPanel from './components/CollectionsPanel/CollectionsPanel'
 import RequestTabsManager, { type RequestTabsManagerRef } from './components/RequestTabsManager'
 import Header from './components/Header'
@@ -13,13 +14,35 @@ const App = () => {
     }
 
     return (
-        <Box>
-            <Header />
-            <Box sx={{ display: 'flex' }}>
-                <CollectionsPanel onRequestClick={handleRequestClick} />
-                <RequestTabsManager ref={tabsManagerRef} />
+        <ErrorBoundary>
+            <Box>
+                <Header />
+                <Box sx={{ display: 'flex' }}>
+                    <ErrorBoundary
+                        fallback={
+                            <Box sx={{ p: 2 }}>
+                                <Typography color="error">
+                                    Collections panel encountered an error
+                                </Typography>
+                            </Box>
+                        }
+                    >
+                        <CollectionsPanel onRequestClick={handleRequestClick} />
+                    </ErrorBoundary>
+                    <ErrorBoundary
+                        fallback={
+                            <Box sx={{ p: 2, flex: 1 }}>
+                                <Typography color="error">
+                                    Request tabs encountered an error
+                                </Typography>
+                            </Box>
+                        }
+                    >
+                        <RequestTabsManager ref={tabsManagerRef} />
+                    </ErrorBoundary>
+                </Box>
             </Box>
-        </Box>
+        </ErrorBoundary>
     )
 }
 

@@ -13,7 +13,7 @@ interface VariablesDialogProps {
 }
 
 const VariablesDialog = ({ open, onClose }: VariablesDialogProps) => {
-    const { environments: storedEnvironments, addEnvironment, updateEnvironment, deleteEnvironment } = useAppData()
+    const { environments: storedEnvironments, addEnvironment, deleteEnvironment } = useAppData()
     const [localEnvironments, setLocalEnvironments] = useState<LocalEnvironment[]>([])
     const [selectedEnvId, setSelectedEnvId] = useState<string>('')
 

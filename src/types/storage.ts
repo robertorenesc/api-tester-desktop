@@ -3,7 +3,8 @@ export interface RequestData {
     method: string
     url: string
     headers: Record<string, string>
-    parameters: Record<string, string>
+    parameters: Record<string, string>  // Query parameters
+    pathParameters?: Record<string, string>  // Path parameters (optional for backward compatibility)
     body: string
 }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { Box, Typography, Button, TextField, IconButton, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
@@ -6,6 +6,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CollectionTree, { type Collection } from './CollectionTree'
 import { useAppData } from '../../contexts/AppDataContext'
 import type { RequestData } from '../../types/storage'
+import { ValidationService } from '../../utils/validation'
 
 interface CollectionsPanelProps {
     onRequestClick: (requestData: RequestData) => void
@@ -15,6 +16,7 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
     const { collections: storedCollections, addCollection, deleteCollection, updateCollection } = useAppData()
     const [isAddingCollection, setIsAddingCollection] = useState(false)
     const [newCollectionName, setNewCollectionName] = useState('')
+    const [validationError, setValidationError] = useState<string | undefined>(undefined)
     const [isCollapsed, setIsCollapsed] = useState(false)
     const [deleteDialog, setDeleteDialog] = useState<{
         open: boolean
@@ -29,58 +31,102 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
         itemName: ''
     })
 
-    // Convert stored collections to CollectionTree format with IDs mapped to indices
-    const collectionMap = new Map<string, number>()
-    const requestMap = new Map<string, { collectionIndex: number, requestIndex: number }>()
+    // Memoize collections conversion and index mappings
+    const { collections, collectionMap, requestMap } = useMemo(() => {
+        const collectionMapLocal = new Map<string, number>()
+        const requestMapLocal = new Map<string, { collectionIndex: number, requestIndex: number }>()
 
-    const collections: Collection[] = storedCollections.map((col, colIndex) => {
-        // Use collection name as stable ID
-        const collectionId = col.name
-        collectionMap.set(collectionId, colIndex)
+        const collectionsLocal: Collection[] = storedCollections.map((col, colIndex) => {
+            // Use collection name as stable ID
+            const collectionId = col.name
+            collectionMapLocal.set(collectionId, colIndex)
+
+            return {
+                id: collectionId,
+                name: col.name,
+                requests: col.requests.map((req, reqIndex) => {
+                    // Use collection name + request title as stable ID
+                    const requestId = `${col.name}::${req.title}`
+                    requestMapLocal.set(requestId, { collectionIndex: colIndex, requestIndex: reqIndex })
+
+                    return {
+                        id: requestId,
+                        name: req.title,
+                        method: req.method
+                    }
+                })
+            }
+        })
 
         return {
-            id: collectionId,
-            name: col.name,
-            requests: col.requests.map((req, reqIndex) => {
-                // Use collection name + request title as stable ID
-                const requestId = `${col.name}::${req.title}`
-                requestMap.set(requestId, { collectionIndex: colIndex, requestIndex: reqIndex })
-
-                return {
-                    id: requestId,
-                    name: req.title,
-                    method: req.method
-                }
-            })
+            collections: collectionsLocal,
+            collectionMap: collectionMapLocal,
+            requestMap: requestMapLocal
         }
-    })
+    }, [storedCollections])
 
     const hasCollections = storedCollections.length > 0
 
-    // Check if collection name already exists
-    const collectionExists = newCollectionName.trim() !== '' &&
-        storedCollections.some(col => col.name.toLowerCase() === newCollectionName.trim().toLowerCase())
+    // Validate collection name
+    const handleCollectionNameChange = useCallback((value: string) => {
+        setNewCollectionName(value)
+        setValidationError(undefined)
 
-    const handleAddCollection = () => {
-        if (newCollectionName.trim() && !collectionExists) {
-            addCollection({
-                name: newCollectionName.trim(),
-                requests: []
-            })
-            setNewCollectionName('')
-            setIsAddingCollection(false)
+        // Check validation
+        const validationResult = ValidationService.validateCollectionName(value)
+        if (!validationResult.valid) {
+            setValidationError(validationResult.error)
+            return
         }
-    }
 
-    const handleRequestSelect = (collectionId: string, requestId: string) => {
+        // Check if collection name already exists
+        const collectionExists = storedCollections.some(
+            col => col.name.toLowerCase() === value.trim().toLowerCase()
+        )
+        if (collectionExists) {
+            setValidationError('Collection already exists')
+        }
+    }, [storedCollections])
+
+    const handleAddCollection = useCallback(() => {
+        const validationResult = ValidationService.validateCollectionName(newCollectionName)
+
+        if (!validationResult.valid) {
+            setValidationError(validationResult.error)
+            return
+        }
+
+        // Check if collection already exists
+        const collectionExists = storedCollections.some(
+            col => col.name.toLowerCase() === newCollectionName.trim().toLowerCase()
+        )
+
+        if (collectionExists) {
+            setValidationError('Collection already exists')
+            return
+        }
+
+        // Sanitize and add collection
+        const sanitizedName = ValidationService.sanitizeString(newCollectionName)
+        addCollection({
+            name: sanitizedName,
+            requests: []
+        })
+
+        setNewCollectionName('')
+        setValidationError(undefined)
+        setIsAddingCollection(false)
+    }, [newCollectionName, storedCollections, addCollection])
+
+    const handleRequestSelect = useCallback((_collectionId: string, requestId: string) => {
         const indices = requestMap.get(requestId)
         if (indices) {
             const requestData = storedCollections[indices.collectionIndex].requests[indices.requestIndex]
             onRequestClick(requestData)
         }
-    }
+    }, [requestMap, storedCollections, onRequestClick])
 
-    const handleDeleteRequest = (collectionId: string, requestId: string) => {
+    const handleDeleteRequest = useCallback((collectionId: string, requestId: string) => {
         const indices = requestMap.get(requestId)
         if (indices) {
             const collection = storedCollections[indices.collectionIndex]
@@ -94,9 +140,9 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
                 itemName: request.title
             })
         }
-    }
+    }, [requestMap, storedCollections])
 
-    const handleDeleteCollection = (collectionId: string) => {
+    const handleDeleteCollection = useCallback((collectionId: string) => {
         const collectionIndex = collectionMap.get(collectionId)
         if (collectionIndex !== undefined) {
             const collection = storedCollections[collectionIndex]
@@ -108,9 +154,9 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
                 itemName: collection.name
             })
         }
-    }
+    }, [collectionMap, storedCollections])
 
-    const handleConfirmDelete = () => {
+    const handleConfirmDelete = useCallback(() => {
         if (deleteDialog.type === 'collection') {
             const collectionIndex = collectionMap.get(deleteDialog.collectionId)
             if (collectionIndex !== undefined) {
@@ -129,13 +175,13 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
         }
 
         setDeleteDialog({ open: false, type: 'collection', collectionId: '', itemName: '' })
-    }
+    }, [deleteDialog, collectionMap, requestMap, storedCollections, deleteCollection, updateCollection])
 
-    const handleCancelDelete = () => {
+    const handleCancelDelete = useCallback(() => {
         setDeleteDialog({ open: false, type: 'collection', collectionId: '', itemName: '' })
-    }
+    }, [])
 
-    const handleAddRequest = (collectionId: string, requestName: string) => {
+    const handleAddRequest = useCallback((collectionId: string, requestName: string) => {
         const collectionIndex = collectionMap.get(collectionId)
         if (collectionIndex !== undefined) {
             const collection = storedCollections[collectionIndex]
@@ -153,12 +199,16 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
                 requests: [...collection.requests, newRequest]
             })
         }
-    }
+    }, [collectionMap, storedCollections, updateCollection])
 
-    const handleCollectionsChange = (updatedCollections: Collection[]) => {
+    const handleCollectionsChange = useCallback((updatedCollections: Collection[]) => {
         // This would sync back to storage if needed
         console.log('Collections changed:', updatedCollections)
-    }
+    }, [])
+
+    const handleToggleCollapse = useCallback(() => {
+        setIsCollapsed(prev => !prev)
+    }, [])
 
     return (
         <Box
@@ -180,7 +230,7 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
                 )}
                 <IconButton
                     size="small"
-                    onClick={() => setIsCollapsed(!isCollapsed)}
+                    onClick={handleToggleCollapse}
                     sx={{ ml: isCollapsed ? 0 : 'auto' }}
                 >
                     {isCollapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
@@ -222,31 +272,34 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
 
                     <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
                         {isAddingCollection ? (
-                            <Box sx={{ display: 'flex', gap: 1 }}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    placeholder="Collection name"
-                                    value={newCollectionName}
-                                    onChange={(e) => setNewCollectionName(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' && !collectionExists) handleAddCollection()
-                                        if (e.key === 'Escape') {
-                                            setIsAddingCollection(false)
-                                            setNewCollectionName('')
-                                        }
-                                    }}
-                                    error={collectionExists}
-                                    helperText={collectionExists ? 'Collection already exists' : ''}
-                                    autoFocus
-                                />
-                                <Button
-                                    size="small"
-                                    onClick={handleAddCollection}
-                                    disabled={collectionExists || newCollectionName.trim() === ''}
-                                >
-                                    Add
-                                </Button>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Box sx={{ display: 'flex', gap: 1 }}>
+                                    <TextField
+                                        size="small"
+                                        fullWidth
+                                        placeholder="Collection name"
+                                        value={newCollectionName}
+                                        onChange={(e) => handleCollectionNameChange(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && !validationError) handleAddCollection()
+                                            if (e.key === 'Escape') {
+                                                setIsAddingCollection(false)
+                                                setNewCollectionName('')
+                                                setValidationError(undefined)
+                                            }
+                                        }}
+                                        error={!!validationError}
+                                        helperText={validationError}
+                                        autoFocus
+                                    />
+                                    <Button
+                                        size="small"
+                                        onClick={handleAddCollection}
+                                        disabled={!!validationError || newCollectionName.trim() === ''}
+                                    >
+                                        Add
+                                    </Button>
+                                </Box>
                             </Box>
                         ) : (
                             <Button

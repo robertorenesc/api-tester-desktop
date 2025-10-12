@@ -26,11 +26,14 @@ A modern, desktop-first API testing tool built with React, TypeScript, and Elect
 
 ### ⚙️ Request Configuration
 - **URL Builder**: Configure request URLs with real-time validation
+- **Input Validation**: Comprehensive validation for URLs, collection names, headers, and parameters
 - **Headers**: Add custom HTTP headers with key-value pairs
 - **Query Parameters**: Manage URL query parameters separately
 - **Path Parameters**: Support for parameterized URLs (e.g., `:userId`)
 - **Request Body**: JSON body editor with syntax highlighting (CodeMirror)
 - **Auto-sync**: Query parameters automatically sync with URL changes
+- **Error Handling**: Proper error classification with retry logic (NETWORK_ERROR, TIMEOUT, PARSE_ERROR, etc.)
+- **Request Timeout**: 30-second timeout with AbortController support
 
 ### 🌍 Environment Variables
 - **Multiple Environments**: Create and manage different environments (dev, staging, production)
@@ -39,6 +42,7 @@ A modern, desktop-first API testing tool built with React, TypeScript, and Elect
 
 ### 💾 Persistent Storage
 - **Auto-save**: All data automatically saved with 1-second debounce
+- **Save Queue**: Race condition prevention with serialized writes
 - **File-based Storage**: Data stored in `~/.api-tester` in user's home directory
 - **Cross-platform**: Works on macOS, Windows, and Linux
 - **Fallback Support**: localStorage fallback for web version
@@ -50,6 +54,7 @@ A modern, desktop-first API testing tool built with React, TypeScript, and Elect
 - **Responsive Layout**: Collapsible sidebar and flexible panels
 - **Text Truncation**: Long request names show ellipsis with tooltip
 - **Compact Tabs**: Optimized tab height for better space usage
+- **Performance Optimized**: React.memo and memoization for efficient re-renders
 
 ## 🛠️ Technology Stack
 
@@ -160,31 +165,44 @@ api-tester/
 ├── src/
 │   ├── components/
 │   │   ├── CollectionsPanel/       # Collections sidebar
-│   │   │   ├── CollectionsPanel.tsx    # Main panel component
-│   │   │   ├── CollectionTree.tsx      # Tree structure
-│   │   │   ├── CollectionFolder.tsx    # Folder/collection items
-│   │   │   └── CollectionItem.tsx      # Request items
+│   │   │   ├── CollectionsPanel.tsx    # Main panel component with memoization
+│   │   │   ├── CollectionTree.tsx      # Tree structure with React.memo
+│   │   │   ├── CollectionFolder.tsx    # Folder/collection items with React.memo
+│   │   │   └── CollectionItem.tsx      # Request items with React.memo
 │   │   ├── RequestPanel/           # Request configuration
 │   │   │   ├── RequestPanel.tsx        # Main request panel
 │   │   │   ├── RequestPanelHeader.tsx  # Title and save button
 │   │   │   ├── RequestPanelURL.tsx     # Method and URL input
 │   │   │   ├── RequestPanelOptions/    # Headers, params, body
-│   │   │   └── RequestPanelResponse/   # Response viewer
+│   │   │   ├── RequestPanelResponse/   # Response viewer with formatting
+│   │   │   └── hooks/                  # Custom hooks
+│   │   │       ├── useRequestState.ts  # State management hook
+│   │   │       └── useUrlSync.ts       # URL synchronization hook
 │   │   ├── VariablesDialog/        # Environment variables
 │   │   │   ├── VariablesDialog.tsx     # Main dialog
 │   │   │   ├── VariablesPanel.tsx      # Variables tab
 │   │   │   └── EnvironmentsPanel.tsx   # Environments tab
 │   │   ├── SaveToCollectionDialog/ # Save request dialog
+│   │   ├── common/                 # Common components
+│   │   │   └── ErrorBoundary.tsx       # Error boundary component
 │   │   ├── Header.tsx              # App header with draggable area
 │   │   ├── MainMenu.tsx            # Navigation menu
 │   │   └── RequestTabsManager.tsx  # Tab management
 │   ├── contexts/
 │   │   └── AppDataContext.tsx      # Global state management
 │   ├── services/
-│   │   ├── ApiService.ts           # HTTP request execution
-│   │   └── StorageService.ts       # File/localStorage operations
+│   │   ├── ApiService.ts           # HTTP request execution with timeout
+│   │   ├── StorageService.ts       # File/localStorage with save queue
+│   │   ├── FormatterService.ts     # Content formatting (JSON, HTML, XML)
+│   │   └── UrlService.ts           # URL parsing and manipulation
+│   ├── hooks/
+│   │   └── useRequestExecution.ts  # Request execution with retry logic
+│   ├── utils/
+│   │   ├── validation.ts           # Input validation service
+│   │   └── typeGuards.ts           # TypeScript type guards
 │   ├── types/
-│   │   └── storage.ts              # TypeScript interfaces
+│   │   ├── api.ts                  # API types and error classes
+│   │   └── storage.ts              # Storage TypeScript interfaces
 │   ├── App.tsx                     # Main application component
 │   ├── main.tsx                    # Application entry point
 │   ├── theme.ts                    # MUI theme configuration
@@ -306,14 +324,47 @@ Uses ESLint 9.x flat config with:
 
 This project is private and not licensed for public use.
 
+## 🏗️ Code Architecture & Best Practices
+
+### Clean Code Principles
+- **Single Responsibility**: Each component, service, and utility has a single, well-defined purpose
+- **Type Safety**: Strict TypeScript with no `any` types in production code
+- **Error Handling**: Centralized error classification with custom `ApiError` class
+- **Separation of Concerns**: Clear separation between UI, business logic, and data layers
+
+### Design Patterns
+- **Service Layer**: Dedicated services for API calls, storage, formatting, and URL handling
+- **Custom Hooks**: Reusable hooks for request execution, state management, and URL synchronization
+- **Context Pattern**: Global state management with React Context API
+- **Factory Pattern**: ValidationService for centralized input validation
+
+### Performance Optimizations
+- **React.memo**: Memoized components prevent unnecessary re-renders
+- **useCallback**: Memoized event handlers maintain referential equality
+- **useMemo**: Expensive computations cached between renders
+- **Save Queue**: Serialized writes prevent file corruption from race conditions
+
+### Security Features
+- **Input Validation**: All user inputs validated and sanitized
+- **Request Timeout**: 30-second timeout prevents hanging requests
+- **URL Validation**: Malformed URLs rejected before execution
+- **Context Isolation**: Electron IPC with secure preload script
+- **Error Boundaries**: Graceful error handling prevents app crashes
+
 ## 🐛 Known Issues
 
 - Variable interpolation in requests not yet implemented
 - Path parameters display but are not yet validated
-- Response headers could have better formatting
+- Large bundle size (1MB) - code splitting recommended
 
 ## 🗺️ Roadmap
 
+### High Priority
+- [ ] Add loading states with Suspense
+- [ ] Improve accessibility (ARIA labels, keyboard navigation)
+- [ ] Code splitting for smaller bundle size
+
+### Features
 - [ ] Variable interpolation in requests
 - [ ] Request history
 - [ ] Response formatting and search

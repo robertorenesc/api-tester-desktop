@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, memo, useCallback } from 'react'
 import { List } from '@mui/material'
 import CollectionFolder from './CollectionFolder'
 
@@ -23,18 +23,20 @@ interface CollectionTreeProps {
     onAddRequest: (collectionId: string, requestName: string) => void
 }
 
-const CollectionTree = ({ collections, onCollectionsChange, onRequestSelect, onDeleteCollection, onDeleteRequest, onAddRequest }: CollectionTreeProps) => {
+const CollectionTree = memo(({ collections, onRequestSelect, onDeleteCollection, onDeleteRequest, onAddRequest }: CollectionTreeProps) => {
     const [expandedCollections, setExpandedCollections] = useState<Set<string>>(new Set())
 
-    const toggleCollection = (id: string) => {
-        const newExpanded = new Set(expandedCollections)
-        if (newExpanded.has(id)) {
-            newExpanded.delete(id)
-        } else {
-            newExpanded.add(id)
-        }
-        setExpandedCollections(newExpanded)
-    }
+    const toggleCollection = useCallback((id: string) => {
+        setExpandedCollections(prev => {
+            const newExpanded = new Set(prev)
+            if (newExpanded.has(id)) {
+                newExpanded.delete(id)
+            } else {
+                newExpanded.add(id)
+            }
+            return newExpanded
+        })
+    }, [])
 
     return (
         <List sx={{ p: 0 }}>
@@ -52,6 +54,6 @@ const CollectionTree = ({ collections, onCollectionsChange, onRequestSelect, onD
             ))}
         </List>
     )
-}
+})
 
 export default CollectionTree

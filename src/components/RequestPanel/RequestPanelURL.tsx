@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Box, TextField, Button, Select, MenuItem, FormControl, InputLabel, CircularProgress } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material'
 import SendIcon from '@mui/icons-material/Send'
-import type { HttpMethod } from '../../services/ApiService'
+import type { HttpMethod } from '../../types/api'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const
 

@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Box } from '@mui/material'
 import RequestPanelHeader from './RequestPanelHeader'
 import RequestPanelURL from './RequestPanelURL'
 import RequestPanelOptions from './RequestPanelOptions/RequestPanelOptions'
 import RequestPanelResponse from './RequestPanelResponse/RequestPanelResponse'
 import SaveToCollectionDialog from '../SaveToCollectionDialog/SaveToCollectionDialog'
-import { apiService, type HttpMethod, type ApiResponse } from '../../services/ApiService'
+import { type HttpMethod } from '../../types/api'
+import { UrlService } from '../../services/UrlService'
+import { useRequestExecution } from '../../hooks/useRequestExecution'
+import { validateHttpMethod } from '../../utils/typeGuards'
 import type { Parameter } from './RequestPanelOptions/ParameterTable'
 import type { RequestData } from '../../types/storage'
 
@@ -13,15 +16,22 @@ interface RequestPanelProps {
     name: string
     onNameChange: (name: string) => void
     initialRequestData?: RequestData
+    onStateChange?: (state: RequestData) => void
 }
 
-const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelProps) => {
-    const [method, setMethod] = useState<HttpMethod>(initialRequestData?.method as HttpMethod || 'GET')
+const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }: RequestPanelProps) => {
+    // Validate and set initial method using type guard
+    const [method, setMethod] = useState<HttpMethod>(() =>
+        validateHttpMethod(initialRequestData?.method, 'GET')
+    )
+
     const [url, setUrl] = useState(initialRequestData?.url || '')
-    const [response, setResponse] = useState<ApiResponse | null>(null)
-    const [isLoading, setIsLoading] = useState(false)
     const [saveDialogOpen, setSaveDialogOpen] = useState(false)
     const [isUrlValid, setIsUrlValid] = useState(false)
+
+    // Use custom hook for request execution
+    const { response, isLoading, executeRequest } = useRequestExecution()
+
     const [headers, setHeaders] = useState<Parameter[]>(() => {
         if (initialRequestData?.headers) {
             return Object.entries(initialRequestData.headers).map(([key, value]) => ({
@@ -32,6 +42,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
         }
         return [{ id: crypto.randomUUID(), key: '', value: '' }]
     })
+
     const [queryParams, setQueryParams] = useState<Parameter[]>(() => {
         if (initialRequestData?.parameters) {
             return Object.entries(initialRequestData.parameters).map(([key, value]) => ({
@@ -42,111 +53,98 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
         }
         return [{ id: crypto.randomUUID(), key: '', value: '' }]
     })
+
     const [pathParams, setPathParams] = useState<Parameter[]>([
         { id: crypto.randomUUID(), key: '', value: '' }
     ])
+
     const [body, setBody] = useState(initialRequestData?.body || '')
 
-    // Parse URL to extract query params
-    const parseUrlParams = (urlString: string) => {
-        try {
-            const urlObj = new URL(urlString)
-            const params: Parameter[] = []
-            urlObj.searchParams.forEach((value, key) => {
-                params.push({ id: crypto.randomUUID(), key, value })
-            })
-            // Add empty row if needed
-            if (params.length === 0 || params[params.length - 1].key || params[params.length - 1].value) {
-                params.push({ id: crypto.randomUUID(), key: '', value: '' })
-            }
-            return params
-        } catch {
-            return [{ id: crypto.randomUUID(), key: '', value: '' }]
-        }
-    }
+    // Use refs to track current values without causing re-renders
+    const queryParamsRef = useRef(queryParams)
+    const pathParamsRef = useRef(pathParams)
+    const isLoadingInitialDataRef = useRef(false)
 
-    // Build URL with query params
-    const buildUrlWithParams = (baseUrl: string, params: Parameter[]) => {
-        try {
-            // Remove empty params
-            const validParams = params.filter(p => p.key.trim() !== '')
-
-            if (validParams.length === 0) {
-                // Return URL without query params
-                const urlObj = new URL(baseUrl)
-                return `${urlObj.origin}${urlObj.pathname}`
-            }
-
-            const urlObj = new URL(baseUrl)
-            urlObj.search = '' // Clear existing params
-            validParams.forEach(param => {
-                if (param.key.trim()) {
-                    urlObj.searchParams.set(param.key, param.value)
-                }
-            })
-            return urlObj.toString()
-        } catch {
-            return baseUrl
-        }
-    }
-
-    // Parse path parameters from URL (e.g., :paramName)
-    const parsePathParams = (urlString: string) => {
-        const pathParamRegex = /:([a-zA-Z_][a-zA-Z0-9_]*)/g
-        const params: Parameter[] = []
-        let match
-
-        while ((match = pathParamRegex.exec(urlString)) !== null) {
-            const paramName = match[1]
-            // Check if this param already exists in the current pathParams
-            const existingParam = pathParams.find(p => p.key === paramName)
-            params.push({
-                id: crypto.randomUUID(),
-                key: paramName,
-                value: existingParam?.value || '',
-            })
-        }
-
-        // Add empty row if needed
-        if (params.length === 0 || params[params.length - 1].key || params[params.length - 1].value) {
-            params.push({ id: crypto.randomUUID(), key: '', value: '' })
-        }
-
-        return params
-    }
-
-    // Replace path parameters in URL for actual request
-    const replacePathParams = (urlString: string, params: Parameter[]) => {
-        let result = urlString
-        const validParams = params.filter(p => p.key.trim() !== '')
-
-        validParams.forEach(param => {
-            const regex = new RegExp(`:${param.key}\\b`, 'g')
-            result = result.replace(regex, param.value || `:${param.key}`)
-        })
-
-        return result
-    }
-
-    // Sync query params when URL changes externally
+    // Update state when initialRequestData changes (when switching between saved requests)
     useEffect(() => {
-        if (url) {
-            const params = parseUrlParams(url)
-            // Only update if different to avoid infinite loop
-            const currentValidParams = queryParams.filter(p => p.key.trim() !== '')
+        if (initialRequestData) {
+            isLoadingInitialDataRef.current = true
+
+            setMethod(validateHttpMethod(initialRequestData.method, 'GET'))
+            setUrl(initialRequestData.url || '')
+            setBody(initialRequestData.body || '')
+
+            // Update headers
+            if (initialRequestData.headers && Object.keys(initialRequestData.headers).length > 0) {
+                const headersArray = Object.entries(initialRequestData.headers).map(([key, value]) => ({
+                    id: crypto.randomUUID(),
+                    key,
+                    value
+                })).concat([{ id: crypto.randomUUID(), key: '', value: '' }])
+                setHeaders(headersArray)
+            } else {
+                setHeaders([{ id: crypto.randomUUID(), key: '', value: '' }])
+            }
+
+            // Update query params
+            if (initialRequestData.parameters && Object.keys(initialRequestData.parameters).length > 0) {
+                const paramsArray = Object.entries(initialRequestData.parameters).map(([key, value]) => ({
+                    id: crypto.randomUUID(),
+                    key,
+                    value
+                })).concat([{ id: crypto.randomUUID(), key: '', value: '' }])
+                setQueryParams(paramsArray)
+            } else {
+                setQueryParams([{ id: crypto.randomUUID(), key: '', value: '' }])
+            }
+
+            // Parse path params from URL and merge with saved values
+            if (initialRequestData.url) {
+                const pathParamsFromUrl = UrlService.parsePathParams(initialRequestData.url)
+                // Merge with saved path param values
+                const savedPathParams = initialRequestData.pathParameters || {}
+                const mergedPathParams = pathParamsFromUrl.map(param => {
+                    if (param.key && savedPathParams[param.key]) {
+                        return { ...param, value: savedPathParams[param.key] }
+                    }
+                    return param
+                })
+                setPathParams(mergedPathParams)
+            }
+
+            // Allow URL sync effects to run again after a brief delay
+            setTimeout(() => {
+                isLoadingInitialDataRef.current = false
+            }, 100)
+        }
+    }, [initialRequestData])
+
+    useEffect(() => {
+        queryParamsRef.current = queryParams
+    }, [queryParams])
+
+    useEffect(() => {
+        pathParamsRef.current = pathParams
+    }, [pathParams])
+
+    // Sync query params when URL changes externally (but not during initial data load)
+    useEffect(() => {
+        if (url && !isLoadingInitialDataRef.current) {
+            const params = UrlService.parseQueryParams(url)
+            const currentValidParams = queryParamsRef.current.filter(p => p.key.trim() !== '')
             const newValidParams = params.filter(p => p.key.trim() !== '')
 
-            if (JSON.stringify(currentValidParams) !== JSON.stringify(newValidParams)) {
+            if (!UrlService.areParametersEqual(currentValidParams, newValidParams)) {
                 setQueryParams(params)
             }
         }
     }, [url])
 
-    // Sync path params when URL changes
+    // Sync path params when URL changes (but not during initial data load)
     useEffect(() => {
-        if (url) {
-            const params = parsePathParams(url)
-            const currentValidParams = pathParams.filter(p => p.key.trim() !== '')
+        if (url && !isLoadingInitialDataRef.current) {
+            const params = UrlService.parsePathParams(url, pathParamsRef.current)
+            const currentValidParams = pathParamsRef.current.filter(p => p.key.trim() !== '')
             const newValidParams = params.filter(p => p.key.trim() !== '')
 
             // Compare by keys to see if we need to update
@@ -159,75 +157,49 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
         }
     }, [url])
 
-    // Validate URL
-    const validateUrl = (urlString: string) => {
-        if (!urlString) {
-            setIsUrlValid(false)
-            return false
-        }
-
-        try {
-            const urlObj = new URL(urlString)
-            if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
-                setIsUrlValid(false)
-                return false
-            }
-            setIsUrlValid(true)
-            return true
-        } catch {
-            setIsUrlValid(false)
-            return false
-        }
-    }
-
     // Validate URL whenever it changes
     useEffect(() => {
-        validateUrl(url)
+        setIsUrlValid(UrlService.validateUrl(url))
     }, [url])
 
     // Update URL when query params change
-    const handleQueryParamsChange = (params: Parameter[]) => {
+    const handleQueryParamsChange = useCallback((params: Parameter[]) => {
         setQueryParams(params)
         if (url) {
-            const newUrl = buildUrlWithParams(url, params)
+            const newUrl = UrlService.buildUrlWithParams(url, params)
             if (newUrl !== url) {
                 setUrl(newUrl)
             }
         }
-    }
+    }, [url])
 
-    const handleSendRequest = async () => {
+    const handleSendRequest = useCallback(async () => {
         if (!url) return
 
         // Replace path parameters with actual values
-        const finalUrl = replacePathParams(url, pathParams)
+        const finalUrl = UrlService.replacePathParams(url, pathParams)
 
-        setIsLoading(true)
-        try {
-            const result = await apiService.executeRequest(method, finalUrl)
-            setResponse(result)
-        } catch (error) {
-            console.error('Request failed:', error)
-            setResponse({
-                status: 0,
-                statusText: 'Error',
-                headers: {},
-                data: { error: error instanceof Error ? error.message : 'Request failed' },
+        // Build headers record
+        const headersRecord: Record<string, string> = {}
+        headers
+            .filter(h => h.key.trim() !== '')
+            .forEach(h => {
+                headersRecord[h.key] = h.value
             })
-        } finally {
-            setIsLoading(false)
-        }
-    }
 
-    const handleSaveRequest = () => {
+        await executeRequest(method, finalUrl, headersRecord, body)
+    }, [url, pathParams, headers, method, body, executeRequest])
+
+    const handleSaveRequest = useCallback(() => {
         setSaveDialogOpen(true)
-    }
+    }, [])
 
-    // Get current request data for saving
-    const getCurrentRequestData = (): RequestData => {
+    // Memoize current request data to prevent unnecessary recalculations
+    const currentRequestData = useMemo((): RequestData => {
         // Convert to Record format
         const headersRecord: Record<string, string> = {}
         const parameters: Record<string, string> = {}
+        const pathParameters: Record<string, string> = {}
 
         // Get headers
         headers
@@ -243,15 +215,35 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
                 parameters[p.key] = p.value
             })
 
+        // Get path params
+        pathParams
+            .filter(p => p.key.trim() !== '')
+            .forEach(p => {
+                pathParameters[p.key] = p.value
+            })
+
         return {
             title: name,
             method,
             url,
             headers: headersRecord,
             parameters,
+            pathParameters,
             body
         }
-    }
+    }, [name, method, url, headers, queryParams, pathParams, body])
+
+    // Get current request data for saving - use memoized value
+    const getCurrentRequestData = useCallback((): RequestData => {
+        return currentRequestData
+    }, [currentRequestData])
+
+    // Notify parent of state changes
+    useEffect(() => {
+        if (onStateChange && !isLoadingInitialDataRef.current) {
+            onStateChange(currentRequestData)
+        }
+    }, [currentRequestData, onStateChange])
 
     return (
         <Box sx={{ p: 2 }}>
@@ -271,7 +263,15 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
                     isLoading={isLoading}
                 />
             </Box>
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'stretch' }}>
+            <Box
+                sx={{
+                    display: 'flex',
+                    gap: 2,
+                    alignItems: 'stretch',
+                    height: 'calc(100vh - 280px)',
+                    minHeight: '400px'
+                }}
+            >
                 <Box
                     sx={{
                         flex: 1,
@@ -279,7 +279,9 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
                         borderColor: 'divider',
                         borderRadius: 1,
                         display: 'flex',
-                        flexDirection: 'column'
+                        flexDirection: 'column',
+                        overflow: 'hidden',
+                        maxWidth: 550
                     }}
                 >
                     <RequestPanelOptions
@@ -300,7 +302,8 @@ const RequestPanel = ({ name, onNameChange, initialRequestData }: RequestPanelPr
                         borderColor: 'divider',
                         borderRadius: 1,
                         display: 'flex',
-                        flexDirection: 'column'
+                        flexDirection: 'column',
+                        overflow: 'hidden'
                     }}
                 >
                     <RequestPanelResponse response={response} isLoading={isLoading} />

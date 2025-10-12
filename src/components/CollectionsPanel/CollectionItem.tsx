@@ -1,3 +1,4 @@
+import { memo, useCallback, useMemo } from 'react'
 import { ListItem, ListItemButton, ListItemText, IconButton, Box } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { type Request } from './CollectionTree'
@@ -24,7 +25,18 @@ const getMethodColor = (method: string): string => {
     }
 }
 
-const CollectionItem = ({ request, collectionId, onSelect, onDelete }: CollectionItemProps) => {
+const CollectionItem = memo(({ request, collectionId, onSelect, onDelete }: CollectionItemProps) => {
+    const handleSelect = useCallback(() => {
+        onSelect(collectionId, request.id)
+    }, [onSelect, collectionId, request.id])
+
+    const handleDelete = useCallback(() => {
+        onDelete(collectionId, request.id)
+    }, [onDelete, collectionId, request.id])
+
+    const methodColor = useMemo(() => getMethodColor(request.method), [request.method])
+    const tooltipText = useMemo(() => `${request.method} - ${request.name}`, [request.method, request.name])
+
     return (
         <ListItem
             disablePadding
@@ -33,13 +45,13 @@ const CollectionItem = ({ request, collectionId, onSelect, onDelete }: Collectio
                 <IconButton
                     edge="end"
                     size="small"
-                    onClick={() => onDelete(collectionId, request.id)}
+                    onClick={handleDelete}
                 >
                     <DeleteIcon fontSize="small" />
                 </IconButton>
             }
         >
-            <ListItemButton onClick={() => onSelect(collectionId, request.id)}>
+            <ListItemButton onClick={handleSelect}>
                 <ListItemText
                     primary={
                         <Box
@@ -51,12 +63,12 @@ const CollectionItem = ({ request, collectionId, onSelect, onDelete }: Collectio
                                 display: 'block',
                                 maxWidth: 230,
                             }}
-                            title={`${request.method} - ${request.name}`}
+                            title={tooltipText}
                         >
                             <Box
                                 component="span"
                                 sx={{
-                                    color: getMethodColor(request.method),
+                                    color: methodColor,
                                     fontWeight: 600,
                                 }}
                             >
@@ -70,6 +82,6 @@ const CollectionItem = ({ request, collectionId, onSelect, onDelete }: Collectio
             </ListItemButton>
         </ListItem>
     )
-}
+})
 
 export default CollectionItem
