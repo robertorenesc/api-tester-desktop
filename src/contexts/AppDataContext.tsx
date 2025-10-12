@@ -1,10 +1,14 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react'
 import { storageService } from '../services/StorageService'
 import { defaultAppData, type AppData, type Collection, type Environment } from '../types/storage'
+
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 interface AppDataContextType {
     appData: AppData
     isLoading: boolean
+    saveStatus: SaveStatus
+    saveError: Error | null
     collections: Collection[]
     environments: Environment[]
     addCollection: (collection: Collection) => void
@@ -33,35 +37,101 @@ interface AppDataProviderProps {
 export const AppDataProvider = ({ children }: AppDataProviderProps) => {
     const [appData, setAppData] = useState<AppData>(defaultAppData)
     const [isLoading, setIsLoading] = useState(true)
+    const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
+    const [saveError, setSaveError] = useState<Error | null>(null)
+    const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const hasLoadedRef = useRef(false)
+    const appDataRef = useRef<AppData>(defaultAppData)
 
     // Load data on mount and create empty file if doesn't exist
     useEffect(() => {
         const loadData = async () => {
             setIsLoading(true)
-            const data = await storageService.load()
-            setAppData(data)
+            const result = await storageService.load()
 
-            // If file doesn't exist, create it with default empty structure
-            const exists = await storageService.exists()
-            if (!exists) {
-                await storageService.save(defaultAppData)
+            if (result.success && result.data) {
+                // Successfully loaded data from file
+                setAppData(result.data)
+            } else if (result.error) {
+                // Load failed with error - check if file exists
+                console.error('Failed to load data:', result.error.message)
+                const exists = await storageService.exists()
+
+                if (!exists) {
+                    // File doesn't exist, create it with default data
+                    await storageService.save(defaultAppData)
+                    setAppData(defaultAppData)
+                } else {
+                    // File exists but couldn't be read - use default data
+                    setAppData(defaultAppData)
+                }
+            } else {
+                // No error but no data either (shouldn't happen, but handle it)
+                setAppData(defaultAppData)
             }
 
+            hasLoadedRef.current = true
             setIsLoading(false)
         }
         loadData()
     }, [])
 
+    // Keep ref in sync with state
+    useEffect(() => {
+        appDataRef.current = appData
+    }, [appData])
+
     // Auto-save whenever appData changes (debounced)
     useEffect(() => {
-        if (!isLoading) {
-            const timer = setTimeout(() => {
-                storageService.save(appData)
-            }, 1000) // Save 1 second after last change
+        // Skip auto-save during initial load and when loading
+        if (!isLoading && hasLoadedRef.current) {
+            setSaveStatus('saving')
 
-            return () => clearTimeout(timer)
+            if (saveTimeoutRef.current) {
+                clearTimeout(saveTimeoutRef.current)
+            }
+
+            saveTimeoutRef.current = setTimeout(async () => {
+                try {
+                    const result = await storageService.save(appData)
+                    if (result.success) {
+                        setSaveStatus('saved')
+                        setSaveError(null)
+                    } else {
+                        setSaveStatus('error')
+                        setSaveError(result.error || new Error('Save failed'))
+                    }
+                } catch (error) {
+                    console.error('Failed to auto-save:', error)
+                    setSaveStatus('error')
+                    setSaveError(error instanceof Error ? error : new Error('Unknown error'))
+                }
+            }, 1000)
+
+            return () => {
+                if (saveTimeoutRef.current) {
+                    clearTimeout(saveTimeoutRef.current)
+                }
+            }
         }
     }, [appData, isLoading])
+
+    // Save on unmount to prevent data loss
+    useEffect(() => {
+        return () => {
+            if (saveTimeoutRef.current) {
+                clearTimeout(saveTimeoutRef.current)
+            }
+            // Use ref to get latest appData without depending on it
+            // Only save if we've actually loaded data (don't save initial empty state)
+            if (hasLoadedRef.current) {
+                // Queue the save and wait for it to complete
+                // Note: This is synchronous cleanup, so we can't await
+                // But the save will be queued in the StorageService
+                void storageService.save(appDataRef.current)
+            }
+        }
+    }, []) // Empty deps - only cleanup on unmount
 
     const addCollection = (collection: Collection) => {
         setAppData(prev => ({
@@ -106,12 +176,19 @@ export const AppDataProvider = ({ children }: AppDataProviderProps) => {
     }
 
     const saveData = async (): Promise<boolean> => {
-        return await storageService.save(appData)
+        const result = await storageService.save(appData)
+        if (!result.success && result.error) {
+            setSaveStatus('error')
+            setSaveError(result.error)
+        }
+        return result.success
     }
 
     const value: AppDataContextType = {
         appData,
         isLoading,
+        saveStatus,
+        saveError,
         collections: appData.collections,
         environments: appData.environments,
         addCollection,

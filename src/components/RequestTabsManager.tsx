@@ -10,13 +10,14 @@ interface RequestTab {
     id: string
     name: string
     requestData?: RequestData
+    currentState?: RequestData // Store current state of the tab
 }
 
 export interface RequestTabsManagerRef {
     openRequest: (requestData: RequestData) => void
 }
 
-const RequestTabsManager = forwardRef<RequestTabsManagerRef>((props, ref) => {
+const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
     const [tabs, setTabs] = useState<RequestTab[]>([
         { id: crypto.randomUUID(), name: 'Request 1' }
     ])
@@ -80,6 +81,13 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((props, ref) => {
     const handleNameChange = (index: number, newName: string) => {
         const newTabs = tabs.map((tab, i) =>
             i === index ? { ...tab, name: newName } : tab
+        )
+        setTabs(newTabs)
+    }
+
+    const handleStateChange = (index: number, state: RequestData) => {
+        const newTabs = tabs.map((tab, i) =>
+            i === index ? { ...tab, currentState: state } : tab
         )
         setTabs(newTabs)
     }
@@ -179,14 +187,14 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((props, ref) => {
                     key={tab.id}
                     role="tabpanel"
                     hidden={activeTab !== index}
+                    sx={{ display: activeTab === index ? 'block' : 'none' }}
                 >
-                    {activeTab === index && (
-                        <RequestPanel
-                            name={tab.name}
-                            onNameChange={(newName) => handleNameChange(index, newName)}
-                            initialRequestData={tab.requestData}
-                        />
-                    )}
+                    <RequestPanel
+                        name={tab.name}
+                        onNameChange={(newName) => handleNameChange(index, newName)}
+                        initialRequestData={tab.currentState || tab.requestData}
+                        onStateChange={(state) => handleStateChange(index, state)}
+                    />
                 </Box>
             ))}
 

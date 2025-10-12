@@ -13,8 +13,8 @@ interface TabPanelProps {
 
 const TabPanel = ({ children, value, index }: TabPanelProps) => {
     return (
-        <div role="tabpanel" hidden={value !== index}>
-            {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+        <div role="tabpanel" hidden={value !== index} style={{ display: value === index ? 'flex' : 'none', flex: 1, overflow: 'hidden' }}>
+            {value === index && <Box sx={{ p: 3, width: '100%', height: '100%', overflow: 'auto' }}>{children}</Box>}
         </div>
     )
 }
@@ -47,7 +47,7 @@ const RequestPanelOptions = ({
     }
 
     return (
-        <Box sx={{ width: '100%' }}>
+        <Box sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
                 <Tabs value={tabValue} onChange={handleTabChange}>
                     <Tab label="Headers" />

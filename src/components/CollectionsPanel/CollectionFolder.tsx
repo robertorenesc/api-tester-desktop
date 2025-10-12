@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, memo, useCallback } from 'react'
 import { Box, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Collapse, IconButton, TextField, Button } from '@mui/material'
 import FolderIcon from '@mui/icons-material/Folder'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -18,7 +18,7 @@ interface CollectionFolderProps {
     onRequestSelect: (collectionId: string, requestId: string) => void
 }
 
-const CollectionFolder = ({
+const CollectionFolder = memo(({
     collection,
     isExpanded,
     onToggle,
@@ -30,13 +30,35 @@ const CollectionFolder = ({
     const [isAddingRequest, setIsAddingRequest] = useState(false)
     const [newRequestName, setNewRequestName] = useState('')
 
-    const handleAddRequest = () => {
+    const handleAddRequest = useCallback(() => {
         if (newRequestName.trim()) {
             onAddRequest(collection.id, newRequestName.trim())
             setNewRequestName('')
             setIsAddingRequest(false)
         }
-    }
+    }, [newRequestName, onAddRequest, collection.id])
+
+    const handleToggle = useCallback(() => {
+        onToggle(collection.id)
+    }, [onToggle, collection.id])
+
+    const handleDelete = useCallback(() => {
+        onDelete(collection.id)
+    }, [onDelete, collection.id])
+
+    const handleStartAddRequest = useCallback(() => {
+        setIsAddingRequest(true)
+    }, [])
+
+    const handleCancelAddRequest = useCallback(() => {
+        setIsAddingRequest(false)
+        setNewRequestName('')
+    }, [])
+
+    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') handleAddRequest()
+        if (e.key === 'Escape') handleCancelAddRequest()
+    }, [handleAddRequest, handleCancelAddRequest])
 
     return (
         <Box>
@@ -47,21 +69,21 @@ const CollectionFolder = ({
                         <IconButton
                             edge="end"
                             size="small"
-                            onClick={() => setIsAddingRequest(true)}
+                            onClick={handleStartAddRequest}
                         >
                             <AddIcon fontSize="small" />
                         </IconButton>
                         <IconButton
                             edge="end"
                             size="small"
-                            onClick={() => onDelete(collection.id)}
+                            onClick={handleDelete}
                         >
                             <DeleteIcon fontSize="small" />
                         </IconButton>
                     </Box>
                 }
             >
-                <ListItemButton onClick={() => onToggle(collection.id)}>
+                <ListItemButton onClick={handleToggle}>
                     <ListItemIcon sx={{ minWidth: 36 }}>
                         {isExpanded ? <ExpandMoreIcon /> : <ChevronRightIcon />}
                     </ListItemIcon>
@@ -93,13 +115,7 @@ const CollectionFolder = ({
                                     placeholder="Request name"
                                     value={newRequestName}
                                     onChange={(e) => setNewRequestName(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') handleAddRequest()
-                                        if (e.key === 'Escape') {
-                                            setIsAddingRequest(false)
-                                            setNewRequestName('')
-                                        }
-                                    }}
+                                    onKeyDown={handleKeyDown}
                                     autoFocus
                                 />
                                 <Button size="small" onClick={handleAddRequest}>
@@ -112,6 +128,6 @@ const CollectionFolder = ({
             </Collapse>
         </Box>
     )
-}
+})
 
 export default CollectionFolder
