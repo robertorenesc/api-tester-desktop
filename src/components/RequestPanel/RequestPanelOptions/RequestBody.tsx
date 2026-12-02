@@ -32,6 +32,8 @@ const RequestBody = ({ body, onChange }: RequestBodyProps) => {
                 setBodyType('none')
             }
         }
+        // Only initialise from the prop on mount; later edits flow outward via onChange
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const handleBodyTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,7 +54,7 @@ const RequestBody = ({ body, onChange }: RequestBodyProps) => {
             const parsed = JSON.parse(jsonContent)
             const formatted = JSON.stringify(parsed, null, 2)
             setJsonContent(formatted)
-        } catch (error) {
+        } catch {
             // Invalid JSON, do nothing
         }
     }

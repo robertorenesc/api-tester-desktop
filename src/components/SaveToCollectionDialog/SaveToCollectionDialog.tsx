@@ -170,7 +170,7 @@ const SaveToCollectionDialog = ({ open, onClose, requestData, requestName }: Sav
                             <Typography variant="subtitle2">
                                 Select Collection
                             </Typography>
-                            <IconButton size="small" onClick={handleCreateNew}>
+                            <IconButton size="small" aria-label="New collection" onClick={handleCreateNew}>
                                 <AddIcon />
                             </IconButton>
                         </Box>

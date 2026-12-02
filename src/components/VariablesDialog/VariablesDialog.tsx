@@ -79,6 +79,7 @@ const VariablesDialog = ({ open, onClose }: VariablesDialogProps) => {
             <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 Environment Variables
                 <IconButton
+                    aria-label="Close"
                     onClick={onClose}
                     size="small"
                     sx={{ ml: 2 }}

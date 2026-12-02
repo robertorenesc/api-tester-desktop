@@ -88,6 +88,7 @@ const EnvironmentsPanel = ({
                                     <IconButton
                                         edge="end"
                                         size="small"
+                                        aria-label={`Delete environment ${env.name}`}
                                         onClick={() => handleDeleteEnvironment(env.id)}
                                     >
                                         <DeleteIcon fontSize="small" />

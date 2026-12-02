@@ -42,7 +42,7 @@ export class ApiError extends Error {
 
         // Maintains proper stack trace for where our error was thrown (only available on V8)
         const errorConstructor = Error as {
-            captureStackTrace?: (target: object, constructor: Function) => void
+            captureStackTrace?: (target: object, constructor: abstract new (...args: never[]) => unknown) => void
         }
         if (errorConstructor.captureStackTrace) {
             errorConstructor.captureStackTrace(this, ApiError)

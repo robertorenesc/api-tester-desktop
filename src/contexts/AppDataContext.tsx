@@ -4,11 +4,22 @@ import { defaultAppData, type AppData, type Collection, type Environment } from 
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
+/** A data file that existed but couldn't be loaded at startup */
+export interface LoadIssue {
+    message: string
+    /** Where the unreadable file was moved to; the workspace started empty */
+    backupPath?: string
+    /** The file was left in place and saving is disabled for this session */
+    writesBlocked: boolean
+}
+
 interface AppDataContextType {
     appData: AppData
     isLoading: boolean
     saveStatus: SaveStatus
     saveError: Error | null
+    loadIssue: LoadIssue | null
+    dismissLoadIssue: () => void
     collections: Collection[]
     environments: Environment[]
     addCollection: (collection: Collection) => void
@@ -22,6 +33,7 @@ interface AppDataContextType {
 
 const AppDataContext = createContext<AppDataContextType | undefined>(undefined)
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook is colocated with its provider
 export const useAppData = () => {
     const context = useContext(AppDataContext)
     if (!context) {
@@ -39,35 +51,29 @@ export const AppDataProvider = ({ children }: AppDataProviderProps) => {
     const [isLoading, setIsLoading] = useState(true)
     const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
     const [saveError, setSaveError] = useState<Error | null>(null)
+    const [loadIssue, setLoadIssue] = useState<LoadIssue | null>(null)
     const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const hasLoadedRef = useRef(false)
     const appDataRef = useRef<AppData>(defaultAppData)
 
-    // Load data on mount and create empty file if doesn't exist
+    // Load data on mount. A missing file is created by the first auto-save.
     useEffect(() => {
         const loadData = async () => {
             setIsLoading(true)
             const result = await storageService.load()
 
             if (result.success && result.data) {
-                // Successfully loaded data from file
                 setAppData(result.data)
-            } else if (result.error) {
-                // Load failed with error - check if file exists
-                console.error('Failed to load data:', result.error.message)
-                const exists = await storageService.exists()
-
-                if (!exists) {
-                    // File doesn't exist, create it with default data
-                    await storageService.save(defaultAppData)
-                    setAppData(defaultAppData)
-                } else {
-                    // File exists but couldn't be read - use default data
-                    setAppData(defaultAppData)
-                }
             } else {
-                // No error but no data either (shouldn't happen, but handle it)
+                // The file existed but couldn't be loaded. It was moved aside (or saving was
+                // disabled) by the main process, so starting empty can't destroy it.
+                console.error('Failed to load data:', result.error?.message)
                 setAppData(defaultAppData)
+                setLoadIssue({
+                    message: result.error?.message ?? 'Failed to load data',
+                    backupPath: result.backupPath,
+                    writesBlocked: result.writesBlocked ?? false,
+                })
             }
 
             hasLoadedRef.current = true
@@ -189,6 +195,8 @@ export const AppDataProvider = ({ children }: AppDataProviderProps) => {
         isLoading,
         saveStatus,
         saveError,
+        loadIssue,
+        dismissLoadIssue: () => setLoadIssue(null),
         collections: appData.collections,
         environments: appData.environments,
         addCollection,

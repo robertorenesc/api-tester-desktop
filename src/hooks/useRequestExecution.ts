@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useMemo } from 'react'
 import { apiService } from '../services/ApiService'
 import { ApiError, ApiErrorCode, type HttpMethod, type ApiResponse } from '../types/api'
 
@@ -21,15 +21,21 @@ export const useRequestExecution = (options: UseRequestExecutionOptions = {}) =>
     const [retryCount, setRetryCount] = useState(0)
     const abortControllerRef = useRef<AbortController | null>(null)
 
-    const mergedOptions = { ...DEFAULT_OPTIONS, ...options }
+    const maxRetries = options.maxRetries ?? DEFAULT_OPTIONS.maxRetries ?? 0
+    const retryDelay = options.retryDelay ?? DEFAULT_OPTIONS.retryDelay
+    const retryableErrors = options.retryableErrors ?? DEFAULT_OPTIONS.retryableErrors
+    // Key on the array contents so an inline array literal doesn't recreate executeRequest every render
+    const retryableKey = retryableErrors?.join(',') ?? ''
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const stableRetryableErrors = useMemo(() => retryableErrors, [retryableKey])
 
     const executeRequest = useCallback(async (
         method: HttpMethod,
         url: string,
         headers?: Record<string, string>,
-        body?: string,
-        attempt = 0
+        body?: string
     ): Promise<ApiResponse | undefined> => {
+      const run = async (attempt: number): Promise<ApiResponse | undefined> => {
         if (!url) return
 
         // Cancel previous request if still running
@@ -59,15 +65,15 @@ export const useRequestExecution = (options: UseRequestExecutionOptions = {}) =>
                 )
 
             // Check if error is retryable and we haven't exceeded max retries
-            const isRetryable = mergedOptions.retryableErrors?.includes(apiError.code) ?? false
-            const canRetry = attempt < (mergedOptions.maxRetries ?? 0) && isRetryable
+            const isRetryable = stableRetryableErrors?.includes(apiError.code) ?? false
+            const canRetry = attempt < maxRetries && isRetryable
 
             if (canRetry) {
                 // Wait before retrying
-                await new Promise(resolve => setTimeout(resolve, mergedOptions.retryDelay))
+                await new Promise(resolve => setTimeout(resolve, retryDelay))
 
                 // Retry the request
-                return executeRequest(method, url, headers, body, attempt + 1)
+                return run(attempt + 1)
             }
 
             setError(apiError)
@@ -90,7 +96,9 @@ export const useRequestExecution = (options: UseRequestExecutionOptions = {}) =>
         } finally {
             setIsLoading(false)
         }
-    }, [mergedOptions])
+      }
+      return run(0)
+    }, [maxRetries, retryDelay, stableRetryableErrors])
 
     const cancelRequest = useCallback(() => {
         if (abortControllerRef.current) {

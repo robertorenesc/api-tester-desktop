@@ -47,9 +47,9 @@ const RequestPanelOptions = ({
     }
 
     return (
-        <Box sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box component="section" aria-label="Request options" sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                <Tabs value={tabValue} onChange={handleTabChange}>
+                <Tabs value={tabValue} onChange={handleTabChange} aria-label="Request options">
                     <Tab label="Headers" />
                     <Tab label="Parameters" />
                     <Tab label="Body" />

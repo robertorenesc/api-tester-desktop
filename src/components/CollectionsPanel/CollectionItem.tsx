@@ -40,19 +40,21 @@ const CollectionItem = memo(({ request, collectionId, onSelect, onDelete }: Coll
     return (
         <ListItem
             disablePadding
-            sx={{ pl: 6 }}
+            sx={{ pl: 5 }}
             secondaryAction={
                 <IconButton
                     edge="end"
                     size="small"
+                    aria-label={`Delete request ${request.name}`}
                     onClick={handleDelete}
                 >
                     <DeleteIcon fontSize="small" />
                 </IconButton>
             }
         >
-            <ListItemButton onClick={handleSelect}>
+            <ListItemButton dense onClick={handleSelect} sx={{ py: 1 }}>
                 <ListItemText
+                    sx={{ my: 0 }}
                     primary={
                         <Box
                             component="span"

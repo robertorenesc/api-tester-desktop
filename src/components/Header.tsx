@@ -1,5 +1,10 @@
 import { AppBar, Toolbar, Typography, Box } from '@mui/material'
 import ApiIcon from '@mui/icons-material/Api'
+import { HEADER_HEIGHT } from '../theme'
+
+// On macOS the native window buttons (traffic lights) sit inside the header,
+// at trafficLightPosition in electron/main.ts. Keep the header content clear of them.
+const TRAFFIC_LIGHTS_CLEARANCE = window.electron?.platform === 'darwin' ? 80 : 0
 
 
 const Header = () => {
@@ -9,11 +14,11 @@ const Header = () => {
             sx={{
                 // Make the entire AppBar draggable on Electron
                 WebkitAppRegion: 'drag',
-                // Add padding for macOS traffic lights
-                pl: { xs: 0, md: window.electron ? 9 : 0 }
+                // Leave room for the macOS traffic lights at every window width
+                pl: `${TRAFFIC_LIGHTS_CLEARANCE}px`
             }}
         >
-            <Toolbar>
+            <Toolbar disableGutters sx={{ minHeight: { xs: HEADER_HEIGHT, sm: HEADER_HEIGHT }, pr: 2 }}>
                 <Box
                     sx={{
                         display: 'flex',
@@ -24,8 +29,8 @@ const Header = () => {
                         flexGrow: 1
                     }}
                 >
-                    <ApiIcon sx={{ fontSize: 32 }} />
-                    <Typography variant="h6" component="div">
+                    <ApiIcon sx={{ fontSize: 24 }} />
+                    <Typography variant="subtitle1" component="div" sx={{ fontWeight: 500 }}>
                         API Tester
                     </Typography>
                 </Box>

@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary'
 import CollectionsPanel from './components/CollectionsPanel/CollectionsPanel'
 import RequestTabsManager, { type RequestTabsManagerRef } from './components/RequestTabsManager'
 import Header from './components/Header'
+import DataLoadAlert from './components/common/DataLoadAlert'
 import type { RequestData } from './types/storage'
 
 const App = () => {
@@ -17,6 +18,7 @@ const App = () => {
         <ErrorBoundary>
             <Box>
                 <Header />
+                <DataLoadAlert />
                 <Box sx={{ display: 'flex' }}>
                     <ErrorBoundary
                         fallback={
