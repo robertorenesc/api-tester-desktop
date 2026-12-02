@@ -4,6 +4,10 @@ export interface StorageResult<T> {
     success: boolean
     data?: T
     error?: Error
+    /** load only: where an unreadable data file was moved to before starting empty */
+    backupPath?: string
+    /** load only: the data file couldn't be read safely, so saving is disabled */
+    writesBlocked?: boolean
 }
 
 /**
@@ -30,10 +34,21 @@ class StorageService {
                         data: response.data as AppData
                     }
                 }
-                // File doesn't exist, return default
+                if (response.error === 'File not found') {
+                    // First launch: start empty; the first auto-save creates the file
+                    return {
+                        success: true,
+                        data: defaultAppData
+                    }
+                }
+                // The file exists but couldn't be loaded. The main process has either moved
+                // it aside (backupPath) or disabled saving (writesBlocked).
                 return {
-                    success: true,
-                    data: defaultAppData
+                    success: false,
+                    error: new Error(response.error || 'Failed to load data'),
+                    data: defaultAppData,
+                    backupPath: response.backupPath,
+                    writesBlocked: response.writesBlocked
                 }
             } catch (error) {
                 console.error('Failed to load data from Electron storage:', error)
