@@ -12,11 +12,12 @@ api-tester-desktop/
 │   ├── electron.d.ts             Types for window.electron
 │   ├── components/
 │   │   ├── Header.tsx            Draggable app bar
-│   │   ├── RequestTabsManager.tsx  Open-request tabs + Variables button
+│   │   ├── RequestTabsManager.tsx  Open-request tabs + Import and Variables buttons
 │   │   ├── CollectionsPanel/     Sidebar: tree, add/delete collection & request
 │   │   ├── RequestPanel/         One request editor (URL bar, options, response)
 │   │   │   ├── RequestPanelOptions/   Headers / Parameters / Body tabs
 │   │   │   └── RequestPanelResponse/  Body / Headers viewer
+│   │   ├── ImportCurlDialog/     Paste a curl command; shows why an invalid one is rejected
 │   │   ├── SaveToCollectionDialog/
 │   │   ├── VariablesDialog/      Environments and their variables
 │   │   └── common/          ErrorBoundary, DataLoadAlert
@@ -24,11 +25,12 @@ api-tester-desktop/
 │   ├── hooks/useRequestExecution.ts  Send/retry/cancel state machine
 │   ├── services/                 Framework-free logic
 │   │   ├── ApiService.ts         fetch wrapper, timeout, error taxonomy
+│   │   ├── CurlParser.ts         curl command → RequestData (+ CurlParser.test.ts)
 │   │   ├── StorageService.ts     IPC/localStorage persistence, serialised saves
 │   │   ├── UrlService.ts         Query/path parameter parsing and building
 │   │   └── FormatterService.ts   JSON/HTML/XML pretty-printing, content-type detection
 │   ├── types/                    api.ts (HTTP + ApiError), storage.ts (AppData schema)
-│   └── utils/                    validation.ts, typeGuards.ts
+│   └── utils/                    validation.ts, typeGuards.ts, body.ts (body types, form encoding)
 ├── e2e/                          Playwright Electron suite (see testing.md)
 │   ├── fixtures/                 app.ts (page object + fixtures), mock-server.ts, seed-data.ts
 │   └── specs/                    NN-feature.spec.ts, 99-known-issues.spec.ts

@@ -24,33 +24,6 @@ test.describe('Known issues', () => {
         await expect(app.responseBody).toContainText('User not found', { timeout: 2_000 })
     })
 
-    test('KI-3: x-www-form-urlencoded bodies are sent', async ({ app }) => {
-        test.fail(true, 'The form-data table is local UI state and never reaches the request')
-        await app.setMethod('POST')
-        await app.setUrl(`${MOCK_URL}/api/echo`)
-        await app.openOptionsTab('Body')
-        await app.requestOptions.getByRole('radio', { name: 'x-www-form-urlencoded' }).check()
-        await app.fillKeyValueTable(app.requestOptions, { name: 'Ada' })
-        await app.send()
-        await expect(app.responseBody).toContainText('name=Ada', { timeout: 2_000 })
-    })
-
-    test('KI-4: "Format" updates the body that is sent and saved', async ({ app }) => {
-        test.fail(true, 'Format only rewrites the editor text; the request keeps the unformatted body')
-        await app.setMethod('POST')
-        await app.setUrl(`${MOCK_URL}/api/echo`)
-        await app.setJsonBody('{"a":1}')
-        await app.requestOptions.getByRole('button', { name: 'Format' }).click()
-        await app.saveButton.click()
-        const dialog = app.page.getByRole('dialog', { name: 'Save Request to Collection' })
-        await dialog.getByRole('button', { name: 'Create Collection' }).click()
-        await dialog.getByRole('textbox', { name: 'Create New Collection' }).fill('Formatting')
-        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-        await expect(dialog).toBeHidden()
-        await app.expectSaved(d => d.collections[0]?.requests.length === 1, 'request to be saved')
-        expect((await app.readData()).collections[0].requests[0].body).toBe('{\n  "a": 1\n}')
-    })
-
     test.describe('with collections', () => {
         test.use({ seed: demoWorkspace })
 

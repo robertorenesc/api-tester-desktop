@@ -10,7 +10,7 @@ A modern, desktop-first API testing tool built with React, TypeScript, and Elect
 | **[Technical Documentation](docs/technical/README.md)** | Architecture, setup, data model, testing, release, standards, ADRs |
 | **[Known issues](docs/technical/known-issues.md)** | Verified gaps and technical debt |
 
-Quick start: `npm install && npm run dev` · Tests: `npm run test:e2e`
+Quick start: `npm install && npm run dev` · Tests: `npm test` (unit) and `npm run test:e2e`
 
 ## ✨ Features
 
@@ -33,6 +33,7 @@ Quick start: `npm install && npm run dev` · Tests: `npm run test:e2e`
   - Others: Orange
 - **Save to Collections**: Save configured requests to collections with duplicate detection and override confirmation
 - **Quick Access**: Click any saved request to open it in a new tab
+- **cURL Import**: Paste a `curl` command (Import button, or straight into the URL field) to open it as a new request; invalid commands are rejected with a reason
 
 ### ⚙️ Request Configuration
 - **URL Builder**: Configure request URLs with real-time validation
@@ -40,7 +41,7 @@ Quick start: `npm install && npm run dev` · Tests: `npm run test:e2e`
 - **Headers**: Add custom HTTP headers with key-value pairs
 - **Query Parameters**: Manage URL query parameters separately
 - **Path Parameters**: Support for parameterized URLs (e.g., `:userId`)
-- **Request Body**: JSON body editor with syntax highlighting (CodeMirror)
+- **Request Body**: JSON (syntax-highlighted, CodeMirror), x-www-form-urlencoded and plain-text bodies
 - **Auto-sync**: Query parameters automatically sync with URL changes
 - **Error Handling**: Proper error classification with retry logic (NETWORK_ERROR, TIMEOUT, PARSE_ERROR, etc.)
 - **Request Timeout**: 30-second timeout with AbortController support

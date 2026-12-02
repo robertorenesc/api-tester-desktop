@@ -6,6 +6,8 @@ import RequestPanel from './RequestPanel/RequestPanel'
 import VariablesDialog from './VariablesDialog/VariablesDialog'
 import type { RequestData } from '../types/storage'
 import { TAB_HEIGHT } from '../theme'
+import ImportCurlDialog from './ImportCurlDialog/ImportCurlDialog'
+import { parseCurl } from '../services/CurlParser'
 
 interface RequestTab {
     id: string
@@ -25,6 +27,8 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
     ])
     const [activeTab, setActiveTab] = useState(0)
     const [variablesDialogOpen, setVariablesDialogOpen] = useState(false)
+    // `key` remounts the dialog so each opening starts from its own command/error
+    const [importDialog, setImportDialog] = useState<{ key: string; command?: string; error?: string } | null>(null)
 
     const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
         setActiveTab(newValue)
@@ -57,6 +61,23 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
         }
         setTabs([...tabs, newTab])
         setActiveTab(tabs.length)
+    }
+
+    /** Always opens a new tab, even if one with the same title exists (imports). */
+    const openImportedRequest = (requestData: RequestData) => {
+        setTabs(prev => [...prev, { id: crypto.randomUUID(), name: requestData.title, requestData }])
+        setActiveTab(tabs.length)
+        setImportDialog(null)
+    }
+
+    /** A curl command pasted into a URL field: import it, or show why it can't be. */
+    const handlePastedCurl = (command: string) => {
+        const result = parseCurl(command)
+        if (result.ok) {
+            openImportedRequest(result.request)
+        } else {
+            setImportDialog({ key: crypto.randomUUID(), command, error: result.error })
+        }
     }
 
     // Expose openRequest method to parent
@@ -173,8 +194,15 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                 </Tabs>
                 <Button
                     variant="outlined"
+                    onClick={() => setImportDialog({ key: crypto.randomUUID() })}
+                    sx={{ mr: 1, flexShrink: 0 }}
+                >
+                    Import
+                </Button>
+                <Button
+                    variant="outlined"
                     onClick={() => setVariablesDialogOpen(true)}
-                    sx={{ mr: 1 }}
+                    sx={{ mr: 1, flexShrink: 0 }}
                 >
                     Variables
                 </Button>
@@ -191,9 +219,21 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                         name={tab.name}
                         onNameChange={(newName) => handleNameChange(index, newName)}
                         initialRequestData={tab.requestData}
+                        onImportCurl={handlePastedCurl}
                     />
                 </Box>
             ))}
+
+            {importDialog && (
+                <ImportCurlDialog
+                    key={importDialog.key}
+                    open
+                    initialCommand={importDialog.command}
+                    initialError={importDialog.error}
+                    onClose={() => setImportDialog(null)}
+                    onImport={openImportedRequest}
+                />
+            )}
 
             <VariablesDialog
                 open={variablesDialogOpen}

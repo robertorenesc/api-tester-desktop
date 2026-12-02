@@ -104,6 +104,35 @@ export class ApiTesterApp {
         await this.page.keyboard.insertText(json)
     }
 
+    /** Type into the request body Text editor. */
+    async setTextBody(text: string) {
+        await this.openOptionsTab('Body')
+        await this.requestOptions.getByRole('radio', { name: 'Text' }).check()
+        await this.requestOptions.locator('.cm-content').click()
+        await this.page.keyboard.insertText(text)
+    }
+
+    // ---- cURL import ----------------------------------------------------
+    get importButton() { return this.page.getByRole('button', { name: 'Import', exact: true }) }
+    get importDialog() { return this.page.getByRole('dialog', { name: 'Import cURL' }) }
+
+    /** Open the Import dialog, paste `command` and click Import. */
+    async importCurl(command: string) {
+        await this.importButton.click()
+        await this.importDialog.getByRole('textbox', { name: 'cURL command' }).fill(command)
+        await this.importDialog.getByRole('button', { name: 'Import', exact: true }).click()
+    }
+
+    /** Paste `text` into the URL field through a real clipboard paste event. */
+    async pasteIntoUrl(text: string) {
+        await this.urlInput.click()
+        await this.urlInput.evaluate((el, value) => {
+            const data = new DataTransfer()
+            data.setData('text/plain', value)
+            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+        }, text)
+    }
+
     /** Text currently shown in the response body viewer. */
     async responseText(): Promise<string> {
         return this.responseBody.evaluate(el =>

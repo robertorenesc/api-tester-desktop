@@ -17,6 +17,9 @@ Your data file was damaged, usually by a manual edit. Your data isn't lost: it w
 **The Save button is greyed out.**
 Saving requires a valid URL.
 
+**"This isn't a valid cURL command".**
+The message under it says what to change. See [When a command can't be imported](11-importing-curl.md#when-a-command-cant-be-imported).
+
 **Clicking + on a collection does nothing.**
 Expand the collection first (click its name), then click **+**.
 
@@ -26,7 +29,7 @@ Expand the collection first (click its name), then click **+**.
 No. The only network traffic is the requests you send yourself.
 
 **Can I import from Postman or export my collections?**
-Not yet. Your data is a plain JSON file you can copy (see [Your data](09-your-data.md)).
+You can import single requests as `curl` commands (in Postman: **Code › cURL**). See [Importing cURL commands](11-importing-curl.md). Importing or exporting whole collections isn't available yet; your data is a plain JSON file you can copy (see [Your data](09-your-data.md)).
 
 **Is there a request history?**
 Not yet. Save requests you want to keep into a collection.
@@ -45,8 +48,6 @@ These are known gaps. Each is tracked and covered by an automated test, so the g
 |---|---|
 | Environment variables (`{{name}}`) aren't substituted into requests | Copy values from the Variables editor into the request |
 | For 4xx/5xx responses, the server's own error body and headers aren't shown | Use the status code; check server logs for details |
-| The *x-www-form-urlencoded* body type doesn't send the form fields | Choose **JSON** if the API accepts it |
-| **Format** in the JSON body editor doesn't change what's sent or saved | Format the JSON yourself before pasting |
 | **+** on a collapsed collection shows nothing | Expand the collection first |
 | No request history, cookies view, or response time and size | — |
 

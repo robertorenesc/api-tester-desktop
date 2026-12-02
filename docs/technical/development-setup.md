@@ -31,6 +31,7 @@ npm run dev
 | `npm run preview` | Serves `dist/` in a browser | Rarely; checking the web fallback |
 | `npm run lint` | ESLint over the whole repo | Before every commit |
 | `npm run typecheck:e2e` | Type-checks the Playwright suite | After editing `e2e/` |
+| `npm test` | Vitest unit tests (`src/**/*.test.ts`), under a second | While changing pure logic; before every PR |
 | `npm run test:e2e` | Build, then run the Playwright Electron suite | Before every PR |
 | `npm run test:e2e:docs` | Same as above, and rewrites `docs/user/images/*.png` | When UI changes affect the User Guide |
 | `npm run test:e2e:report` | Opens the last HTML report | Investigating CI failures |

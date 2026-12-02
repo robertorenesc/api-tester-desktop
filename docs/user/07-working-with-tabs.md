@@ -8,6 +8,7 @@ Each tab holds one request with its own method, URL, headers, parameters, body a
 |---|---|
 | Open a blank request | Click **+** to the right of the tabs |
 | Open a saved request | Click it in the Collections panel (see [Collections](05-collections.md#open-a-saved-request)) |
+| Open a `curl` command | Click **Import**, or paste it into the URL field (see [Importing cURL commands](11-importing-curl.md)) |
 | Switch requests | Click a tab |
 | Close a request | Click the **×** on its tab. The last remaining tab can't be closed |
 

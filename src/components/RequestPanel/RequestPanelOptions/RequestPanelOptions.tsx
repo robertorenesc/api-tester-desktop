@@ -4,6 +4,7 @@ import RequestHeaders from './RequestHeaders'
 import RequestParameters from './RequestParameters'
 import RequestBody from './RequestBody'
 import type { Parameter } from './ParameterTable'
+import type { BodyType } from '../../../types/storage'
 
 interface TabPanelProps {
     children?: React.ReactNode
@@ -24,10 +25,12 @@ interface RequestPanelOptionsProps {
     queryParams: Parameter[]
     pathParams: Parameter[]
     body: string
+    bodyType: BodyType
     onHeadersChange: (params: Parameter[]) => void
     onQueryParamsChange: (params: Parameter[]) => void
     onPathParamsChange: (params: Parameter[]) => void
     onBodyChange: (body: string) => void
+    onBodyTypeChange: (bodyType: BodyType) => void
 }
 
 const RequestPanelOptions = ({
@@ -35,10 +38,12 @@ const RequestPanelOptions = ({
     queryParams,
     pathParams,
     body,
+    bodyType,
     onHeadersChange,
     onQueryParamsChange,
     onPathParamsChange,
-    onBodyChange
+    onBodyChange,
+    onBodyTypeChange
 }: RequestPanelOptionsProps) => {
     const [tabValue, setTabValue] = useState(0)
 
@@ -72,7 +77,9 @@ const RequestPanelOptions = ({
             <TabPanel value={tabValue} index={2}>
                 <RequestBody
                     body={body}
+                    bodyType={bodyType}
                     onChange={onBodyChange}
+                    onBodyTypeChange={onBodyTypeChange}
                 />
             </TabPanel>
         </Box>

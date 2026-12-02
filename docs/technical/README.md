@@ -34,6 +34,7 @@ If you're new to the codebase, read the pages in this order: [Architecture](arch
 | Bundler / dev server | Vite + `vite-plugin-electron` | 8.3.8 (pinned) / 1.2 |
 | Packaging | electron-builder | 26.18 |
 | Linting | ESLint (flat config) + typescript-eslint | 10.16 |
+| Unit tests | Vitest | 5.1 |
 | End-to-end tests | Playwright (`_electron`) | 1.65 |
 | Runtime for tooling | Node.js | ≥ 20.19 or ≥ 22.12 |
 
