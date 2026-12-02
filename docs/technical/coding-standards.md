@@ -13,7 +13,7 @@ These rules exist to keep the codebase consistent and reviewable. If a rule gets
 
 - Function components and hooks only. The single class component is `ErrorBoundary`, because React requires a class there.
 - **State lives at the lowest component that needs it.** Persisted, app-wide data goes in `AppDataContext`; nothing else does.
-- **Don't mirror props into state with `useEffect`** unless you're deliberately initialising from them once. That pattern caused the parameter-sync bug described in [Architecture §3.2](architecture.md#32-state-ownership). The lint rule `react-hooks/set-state-in-effect` is a warning today because of 7 existing occurrences (TD-4). Don't add new ones.
+- **Don't mirror props into state with `useEffect`** unless you're deliberately initialising from them once. That pattern caused the parameter-sync bug described in [Architecture §3.2](architecture.md#32-state-ownership). The lint rule `react-hooks/set-state-in-effect` is a warning today because of 6 existing occurrences (TD-4). Don't add new ones.
 - Memoise (`useMemo`, `useCallback`, `memo`) where a child is memoised or a computation is non-trivial. Don't memoise by default.
 - Every interactive element must have an accessible name. Icon-only buttons need an `aria-label` that names the target, for example `` aria-label={`Delete collection ${name}`} ``.
 
@@ -72,8 +72,8 @@ At least one approving review is required. Reviewers check correctness first, th
 A change is done when all of these hold:
 
 1. Lint passes with 0 errors, and `tsc -b` and `npm run typecheck:e2e` pass.
-2. `npm run test:e2e` is green.
-3. User-visible behaviour is covered by an E2E test.
+2. `npm test` and `npm run test:e2e` are green.
+3. User-visible behaviour is covered by an E2E test; pure logic with many cases (parsers, validators) also gets unit tests.
 4. The **User Guide** page for the feature is updated, and its screenshots are regenerated if the UI changed.
 5. **Technical docs** are updated if architecture, data model, IPC, scripts or conventions changed. Significant decisions get an [ADR](adr/README.md).
 6. If the change fixes a known issue, its `test.fail()` marker and its entry in [Known issues](known-issues.md) are removed.

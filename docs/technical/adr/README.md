@@ -14,3 +14,4 @@ An ADR captures one significant decision: the context, the choice, and its conse
 | [0003](0003-send-requests-from-renderer.md) | Send HTTP requests from the renderer with `fetch` | Accepted (revisit) |
 | [0004](0004-adopt-typescript-rewrite.md) | Adopt the TypeScript rewrite as the mainline | Accepted |
 | [0005](0005-playwright-electron-e2e.md) | Playwright Electron E2E tests as the functional test layer and screenshot source | Accepted |
+| [0006](0006-hand-written-curl-parser.md) | Hand-written, strict cURL parser for request import | Accepted |

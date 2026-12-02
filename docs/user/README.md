@@ -16,6 +16,7 @@ API Tester lets you send HTTP requests to any API, read the responses, and keep 
 8. [Environments and variables](08-environments-and-variables.md): store values per environment
 9. [Your data](09-your-data.md): where it's stored, backup and restore
 10. [Troubleshooting and FAQ](10-troubleshooting-faq.md): including current limitations
+11. [Importing cURL commands](11-importing-curl.md): open a `curl` command as a request
 
 ## Conventions in this guide
 
