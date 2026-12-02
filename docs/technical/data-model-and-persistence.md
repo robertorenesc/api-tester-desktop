@@ -32,8 +32,12 @@ interface RequestData {
   headers: Record<string, string>
   parameters: Record<string, string>   // query parameters (mirrors the URL's query string)
   pathParameters?: Record<string, string> // values for :placeholders (optional: older files lack it)
-  body: string                         // raw body text; JSON bodies are stored as typed
+  body: string                         // raw body text as sent; form bodies are stored as `a=1&b=2`
+  bodyType?: 'none' | 'json' | 'form-urlencoded' | 'text' // optional: older files lack it
 }
+
+// When bodyType is missing (files written before it existed), utils/body.ts#resolveBodyType
+// infers it: '' → 'none', valid JSON → 'json', anything else → 'text'.
 
 interface Environment {
   name: string

@@ -5,8 +5,10 @@
 | Level | Tooling | Status | Scope |
 |---|---|---|---|
 | Static analysis | `tsc -b` (strict), ESLint | ✅ in place | Every file |
-| Unit | — | ❌ **missing** (TD-1) | Services in `src/services/` and `src/utils/` are pure and should be covered first |
+| Unit | Vitest (`npm test`) | 🟡 started (TD-1) | `CurlParser` is covered; the other pure services in `src/services/` and `src/utils/` are next |
 | End-to-end / functional | Playwright `_electron` | ✅ in place | User-visible behaviour of the packaged app |
+
+Unit tests live next to the code as `src/**/*.test.ts` and run in Node with `npm test` (under a second; config in `vitest.config.ts`, separate from the Electron build). Use them for pure logic with many cases, such as parsers and validators.
 
 The E2E suite is the primary safety net today. It drives the **production bundle** (`dist/` + `dist-electron/`) in a real Electron process, the same code path users run.
 
@@ -40,6 +42,7 @@ e2e/
 │   ├── 06-tabs.spec.ts
 │   ├── 07-environments.spec.ts
 │   ├── 08-data-safety.spec.ts
+│   ├── 09-curl-import.spec.ts
 │   └── 99-known-issues.spec.ts
 └── tsconfig.json
 ```

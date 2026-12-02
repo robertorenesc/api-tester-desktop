@@ -3,6 +3,7 @@ import { Box, TextField, Button, Select, MenuItem, FormControl, InputLabel, Circ
 import type { SelectChangeEvent } from '@mui/material'
 import SendIcon from '@mui/icons-material/Send'
 import type { HttpMethod } from '../../types/api'
+import { looksLikeCurl } from '../../services/CurlParser'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const
 
@@ -13,9 +14,11 @@ interface RequestPanelURLProps {
     onUrlChange: (url: string) => void
     onSend: () => void
     isLoading: boolean
+    /** Receives a pasted curl command instead of it being typed into the URL */
+    onPasteCurl?: (command: string) => void
 }
 
-const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isLoading }: RequestPanelURLProps) => {
+const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isLoading, onPasteCurl }: RequestPanelURLProps) => {
     const [urlError, setUrlError] = useState('')
 
     const handleMethodChange = (event: SelectChangeEvent<HttpMethod>) => {
@@ -52,6 +55,16 @@ const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isL
         onUrlChange(value)
     }
 
+    // Like Postman: pasting a curl command imports it (into a new tab) instead of
+    // putting the whole command in the URL field
+    const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+        const text = event.clipboardData.getData('text/plain')
+        if (onPasteCurl && looksLikeCurl(text)) {
+            event.preventDefault()
+            onPasteCurl(text)
+        }
+    }
+
     const handleSend = () => {
         if (validateUrl(url) && url) {
             onSend()
@@ -83,6 +96,7 @@ const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isL
                 placeholder="https://api.example.com/endpoint"
                 value={url}
                 onChange={handleUrlChange}
+                onPaste={handlePaste}
                 error={!!urlError}
                 helperText={urlError}
                 size="small"

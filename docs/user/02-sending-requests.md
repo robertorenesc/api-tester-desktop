@@ -6,6 +6,8 @@ Type or paste the full address, including `http://` or `https://`, into the **UR
 
 ![A URL entered, ready to send](images/sending-url-entered.png)
 
+> Pasting a whole `curl` command into the URL field imports it into a new tab. See [Importing cURL commands](11-importing-curl.md).
+
 If the address isn't valid, the field turns red and explains why. See [Reading responses › Errors](04-reading-responses.md#when-something-goes-wrong).
 
 ## Choose the method

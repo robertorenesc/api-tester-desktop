@@ -40,6 +40,6 @@ The data file failed to parse (for example after a manual edit) and was moved to
 
 If the alert says changes won't be saved, the file couldn't be read at all (usually permissions: check `ls -l ~/.api-tester`). It was left untouched.
 
-## Lint shows 7 `set-state-in-effect` warnings
+## Lint shows 6 `set-state-in-effect` warnings
 
 Expected; they're tracked as [TD-4](known-issues.md#technical-debt). Lint must show **0 errors**.

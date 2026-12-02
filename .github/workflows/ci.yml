@@ -27,7 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck:e2e
       - run: npm run build # includes tsc -b
-      - run: npm run test --if-present
+      - run: npm test
 
   e2e:
     name: E2E (Playwright + Electron)

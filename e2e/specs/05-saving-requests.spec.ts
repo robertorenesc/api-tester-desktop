@@ -35,6 +35,44 @@ test.describe('Saving requests', () => {
         })
     })
 
+    const saveToNewCollection = async (app: import('../fixtures/app').ApiTesterApp, collection: string) => {
+        await app.saveButton.click()
+        const dialog = app.page.getByRole('dialog', { name: 'Save Request to Collection' })
+        await dialog.getByRole('button', { name: 'Create Collection' }).click()
+        await dialog.getByRole('textbox', { name: 'Create New Collection' }).fill(collection)
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(dialog).toBeHidden()
+    }
+
+    test('"Format" updates the JSON body that is sent and saved', async ({ app }) => {
+        await app.setMethod('POST')
+        await app.setUrl(`${MOCK_URL}/api/echo`)
+        await app.setJsonBody('{"a":1}')
+        await app.requestOptions.getByRole('button', { name: 'Format' }).click()
+        await saveToNewCollection(app, 'Formatting')
+        await app.expectSaved(d => d.collections[0]?.requests[0]?.body === '{\n  "a": 1\n}', 'formatted body to be saved')
+    })
+
+    test('the body type is saved and restored after a restart', async ({ app }) => {
+        await app.setMethod('POST')
+        await app.setUrl(`${MOCK_URL}/api/echo`)
+        await app.setTextBody('plain text')
+        // A distinct name: opening a saved request whose title matches an open tab
+        // ("Request 1" after a restart) only switches to that tab
+        await app.page.getByRole('heading', { name: 'Request 1', exact: true }).click()
+        await app.page.getByRole('textbox').first().fill('Plain note')
+        await app.page.getByRole('textbox').first().press('Enter')
+        await saveToNewCollection(app, 'Bodies')
+        await app.expectSaved(d => d.collections[0]?.requests[0]?.bodyType === 'text', 'body type to be saved')
+
+        await app.restart()
+        await app.collection('Bodies').click()
+        await app.savedRequest('POST', 'Plain note').click()
+        await app.openOptionsTab('Body')
+        await expect(app.requestOptions.getByRole('radio', { name: 'Text' })).toBeChecked()
+        await expect(app.requestOptions.locator('.cm-content')).toHaveText('plain text')
+    })
+
     test.describe('with existing collections', () => {
         test.use({ seed: demoWorkspace })
 
