@@ -69,6 +69,7 @@ const CollectionFolder = memo(({
                         <IconButton
                             edge="end"
                             size="small"
+                            aria-label={`Add request to ${collection.name}`}
                             onClick={handleStartAddRequest}
                         >
                             <AddIcon fontSize="small" />
@@ -76,6 +77,7 @@ const CollectionFolder = memo(({
                         <IconButton
                             edge="end"
                             size="small"
+                            aria-label={`Delete collection ${collection.name}`}
                             onClick={handleDelete}
                         >
                             <DeleteIcon fontSize="small" />

@@ -45,6 +45,7 @@ const CollectionItem = memo(({ request, collectionId, onSelect, onDelete }: Coll
                 <IconButton
                     edge="end"
                     size="small"
+                    aria-label={`Delete request ${request.name}`}
                     onClick={handleDelete}
                 >
                     <DeleteIcon fontSize="small" />

@@ -96,6 +96,9 @@ const RequestPanelResponse = ({ response, isLoading }: RequestPanelResponseProps
 
     return (
         <Box
+            component="section"
+            aria-label="Response"
+            aria-busy={isLoading}
             sx={{
                 p: 2,
                 height: '100%',
@@ -121,7 +124,7 @@ const RequestPanelResponse = ({ response, isLoading }: RequestPanelResponseProps
             ) : (
                 <>
                     <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                        <Tabs value={tabValue} onChange={handleTabChange}>
+                        <Tabs value={tabValue} onChange={handleTabChange} aria-label="Response">
                             <Tab label="Body" />
                             <Tab label="Headers" />
                         </Tabs>

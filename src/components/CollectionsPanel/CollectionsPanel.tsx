@@ -212,6 +212,8 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
 
     return (
         <Box
+            component="nav"
+            aria-label="Collections"
             sx={{
                 width: isCollapsed ? 48 : 300,
                 height: 'calc(100vh - 64px)',
@@ -230,6 +232,7 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
                 )}
                 <IconButton
                     size="small"
+                    aria-label={isCollapsed ? 'Expand collections panel' : 'Collapse collections panel'}
                     onClick={handleToggleCollapse}
                     sx={{ ml: isCollapsed ? 0 : 'auto' }}
                 >

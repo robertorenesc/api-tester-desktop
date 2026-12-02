@@ -9,8 +9,9 @@ import type { RequestData } from '../types/storage'
 interface RequestTab {
     id: string
     name: string
+    /** Saved request the tab was opened from. Each tab's RequestPanel stays mounted,
+     *  so its live state survives tab switches without being lifted up here. */
     requestData?: RequestData
-    currentState?: RequestData // Store current state of the tab
 }
 
 export interface RequestTabsManagerRef {
@@ -85,13 +86,6 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
         setTabs(newTabs)
     }
 
-    const handleStateChange = (index: number, state: RequestData) => {
-        const newTabs = tabs.map((tab, i) =>
-            i === index ? { ...tab, currentState: state } : tab
-        )
-        setTabs(newTabs)
-    }
-
     return (
         <Box sx={{ width: '100%', mt: 2, ml: 2 }}>
             <Box sx={{ borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between', ml: -2, pl: 2 }}>
@@ -100,6 +94,7 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                     onChange={handleTabChange}
                     variant="scrollable"
                     scrollButtons="auto"
+                    aria-label="Open requests"
                     sx={{
                         flexGrow: 1,
                         '& .MuiTab-root': {
@@ -144,6 +139,7 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                                     {tabs.length > 1 && (
                                         <Box
                                             component="span"
+                                            aria-label={`Close ${tab.name}`}
                                             onClick={(e) => handleCloseTab(index, e)}
                                             sx={{
                                                 display: 'inline-flex',
@@ -166,6 +162,7 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                     ))}
                     <Tab
                         icon={<AddIcon />}
+                        aria-label="New request tab"
                         onClick={handleAddTab}
                         sx={{
                             minWidth: 48,
@@ -192,8 +189,7 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                     <RequestPanel
                         name={tab.name}
                         onNameChange={(newName) => handleNameChange(index, newName)}
-                        initialRequestData={tab.currentState || tab.requestData}
-                        onStateChange={(state) => handleStateChange(index, state)}
+                        initialRequestData={tab.requestData}
                     />
                 </Box>
             ))}

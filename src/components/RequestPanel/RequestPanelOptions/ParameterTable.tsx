@@ -96,6 +96,7 @@ const ParameterTable = ({ title, parameters, onChange }: ParameterTableProps) =>
                                 <TableCell>
                                     <IconButton
                                         size="small"
+                                        aria-label={param.key ? `Delete ${param.key}` : 'Delete row'}
                                         onClick={() => handleDelete(param.id)}
                                         disabled={parameters.length === 1 && !param.key && !param.value}
                                     >
