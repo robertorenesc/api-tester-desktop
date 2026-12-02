@@ -7,6 +7,7 @@ import CollectionTree, { type Collection } from './CollectionTree'
 import { useAppData } from '../../contexts/AppDataContext'
 import type { RequestData } from '../../types/storage'
 import { ValidationService } from '../../utils/validation'
+import { HEADER_HEIGHT } from '../../theme'
 
 interface CollectionsPanelProps {
     onRequestClick: (requestData: RequestData) => void
@@ -216,7 +217,7 @@ const CollectionsPanel = ({ onRequestClick }: CollectionsPanelProps) => {
             aria-label="Collections"
             sx={{
                 width: isCollapsed ? 48 : 300,
-                height: 'calc(100vh - 64px)',
+                height: `calc(100vh - ${HEADER_HEIGHT}px)`,
                 borderRight: 1,
                 borderColor: 'divider',
                 display: 'flex',

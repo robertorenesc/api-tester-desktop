@@ -5,6 +5,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import RequestPanel from './RequestPanel/RequestPanel'
 import VariablesDialog from './VariablesDialog/VariablesDialog'
 import type { RequestData } from '../types/storage'
+import { TAB_HEIGHT } from '../theme'
 
 interface RequestTab {
     id: string
@@ -105,7 +106,7 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                             marginRight: '4px',
                             maxWidth: 200,
                             minWidth: 100,
-                            minHeight: 48,
+                            minHeight: TAB_HEIGHT,
                             paddingY: 0.5,
                             '&.Mui-selected': {
                                 backgroundColor: 'background.paper',
@@ -161,12 +162,12 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                         />
                     ))}
                     <Tab
-                        icon={<AddIcon />}
+                        icon={<AddIcon fontSize="small" />}
                         aria-label="New request tab"
                         onClick={handleAddTab}
                         sx={{
                             minWidth: 48,
-                            minHeight: 30
+                            minHeight: TAB_HEIGHT,
                         }}
                     />
                 </Tabs>

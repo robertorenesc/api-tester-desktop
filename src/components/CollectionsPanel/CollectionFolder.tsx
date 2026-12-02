@@ -85,14 +85,14 @@ const CollectionFolder = memo(({
                     </Box>
                 }
             >
-                <ListItemButton onClick={handleToggle}>
-                    <ListItemIcon sx={{ minWidth: 36 }}>
-                        {isExpanded ? <ExpandMoreIcon /> : <ChevronRightIcon />}
+                <ListItemButton dense onClick={handleToggle} sx={{ py: 1 }}>
+                    <ListItemIcon sx={{ minWidth: 28 }}>
+                        {isExpanded ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
                     </ListItemIcon>
-                    <ListItemIcon sx={{ minWidth: 36 }}>
-                        <FolderIcon />
+                    <ListItemIcon sx={{ minWidth: 28 }}>
+                        <FolderIcon fontSize="small" />
                     </ListItemIcon>
-                    <ListItemText primary={collection.name} />
+                    <ListItemText primary={collection.name} sx={{ my: 0 }} />
                 </ListItemButton>
             </ListItem>
 
@@ -109,7 +109,7 @@ const CollectionFolder = memo(({
                     ))}
 
                     {isAddingRequest && (
-                        <ListItem sx={{ pl: 8 }}>
+                        <ListItem dense sx={{ pl: 7 }}>
                             <Box sx={{ display: 'flex', gap: 0, width: '100%' }}>
                                 <TextField
                                     size="small"

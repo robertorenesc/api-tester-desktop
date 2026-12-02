@@ -11,6 +11,7 @@ import { useRequestExecution } from '../../hooks/useRequestExecution'
 import { validateHttpMethod } from '../../utils/typeGuards'
 import type { Parameter } from './RequestPanelOptions/ParameterTable'
 import type { RequestData } from '../../types/storage'
+import { HEADER_HEIGHT, TAB_HEIGHT } from '../../theme'
 
 interface RequestPanelProps {
     name: string
@@ -268,7 +269,8 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
                     display: 'flex',
                     gap: 2,
                     alignItems: 'stretch',
-                    height: 'calc(100vh - 280px)',
+                    // header + request tabs + name + URL bar + margins
+                    height: `calc(100vh - ${HEADER_HEIGHT + TAB_HEIGHT + 168}px)`,
                     minHeight: '400px'
                 }}
             >

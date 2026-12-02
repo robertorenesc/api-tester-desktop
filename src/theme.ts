@@ -1,5 +1,11 @@
 import { createTheme } from '@mui/material/styles'
 
+/** Height of the app header bar (px). Layout heights below it are derived from this. */
+export const HEADER_HEIGHT = 44
+
+/** Height of every tab bar (MUI default is 48). */
+export const TAB_HEIGHT = 34
+
 declare module '@mui/material/styles' {
     interface Palette {
         tertiary: Palette['primary']
@@ -91,11 +97,19 @@ const theme = createTheme({
                 },
             },
         },
+        MuiTabs: {
+            styleOverrides: {
+                root: {
+                    minHeight: TAB_HEIGHT,
+                },
+            },
+        },
         MuiTab: {
             styleOverrides: {
                 root: {
                     fontSize: '0.704375rem',
-                    padding: '9.6px 12.8px', // 12px 16px * 0.8
+                    minHeight: TAB_HEIGHT,
+                    padding: '6px 12.8px',
                 },
             },
         },
@@ -104,6 +118,10 @@ const theme = createTheme({
                 root: {
                     fontSize: '0.805rem',
                     padding: '9.6px', // 12px * 0.8 = 9.6px
+                },
+                head: {
+                    paddingTop: 5,
+                    paddingBottom: 5,
                 },
             },
         },

@@ -33,7 +33,12 @@ const createWindow = () => {
             backgroundThrottling: !RUN_IN_BACKGROUND,
         },
         titleBarStyle: 'hidden', // Hide title bar to create custom draggable area
-        trafficLightPosition: { x: 15, y: 15 }, // Position traffic lights for macOS
+        // Windows/Linux: a hidden title bar also hides minimize/maximize/close unless an
+        // overlay is requested. Match the header (theme primary, HEADER_HEIGHT in src/theme.ts).
+        ...(process.platform !== 'darwin' && {
+            titleBarOverlay: { color: '#636B2F', symbolColor: '#FFFFFF', height: 44 },
+        }),
+        trafficLightPosition: { x: 14, y: 15 }, // vertically centred in the 44 px header (src/theme.ts HEADER_HEIGHT)
     })
 
     // Load the app
