@@ -88,7 +88,7 @@ export class ValidationService {
         }
 
         // HTTP header names can contain alphanumeric and hyphens
-        if (!/^[a-zA-Z0-9\-]+$/.test(trimmed)) {
+        if (!/^[a-zA-Z0-9-]+$/.test(trimmed)) {
             return {
                 valid: false,
                 error: 'Header name can only contain letters, numbers, and hyphens'
@@ -116,7 +116,7 @@ export class ValidationService {
             return { valid: false, error: 'Parameter name must be 100 characters or less' }
         }
 
-        if (!/^[a-zA-Z0-9_\-]+$/.test(trimmed)) {
+        if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
             return {
                 valid: false,
                 error: 'Parameter name can only contain letters, numbers, underscores, and hyphens'
@@ -155,6 +155,7 @@ export class ValidationService {
         return input
             .trim()
             .replace(/[<>]/g, '') // Remove HTML tags
+            // eslint-disable-next-line no-control-regex -- stripping control characters is the intent
             .replace(/[\x00-\x1F\x7F]/g, '') // Remove control characters
     }
 

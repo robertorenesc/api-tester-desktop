@@ -67,11 +67,13 @@ const theme = createTheme({
     components: {
         MuiTextField: {
             defaultProps: {
-                InputLabelProps: {
-                    style: { fontSize: '0.805rem' },
-                },
-                InputProps: {
-                    style: { fontSize: '0.805rem' },
+                slotProps: {
+                    inputLabel: {
+                        style: { fontSize: '0.805rem' },
+                    },
+                    input: {
+                        style: { fontSize: '0.805rem' },
+                    },
                 },
             },
         },
