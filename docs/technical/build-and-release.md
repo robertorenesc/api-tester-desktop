@@ -26,17 +26,23 @@ Configured in `package.json` under `"build"`:
 |---|---|---|
 | `npm run electron:build:mac` | macOS arm64 | DMG + ZIP |
 | `npm run electron:build:mac-universal` | macOS universal | DMG + ZIP |
-| `npm run electron:build:win` | Windows x64 | NSIS installer + portable EXE |
+| `npm run electron:build:win` | Windows x64 + arm64 | NSIS installer (`API Tester Setup <version>.exe`, x64 and arm64 in one) + portable x64 EXE |
 | `npm run electron:build:all` | macOS, Windows, Linux | All of the above + AppImage, deb, rpm |
 | `npm run electron:build` | Current OS defaults | — |
 
-Cross-compiling has limits. Build macOS artifacts on macOS. Windows builds from macOS or Linux need Wine; prefer a Windows runner. Linux `rpm` needs `rpmbuild`.
+Cross-compiling has limits. Build macOS artifacts on macOS. Windows installers build from macOS without Wine (verified with electron-builder 26.18), but they're unsigned; sign on a Windows runner for releases. Linux `rpm` needs `rpmbuild`.
+
+### Platform notes
+
+- **No 32-bit Windows:** Electron no longer ships `win32-ia32` binaries for Electron 45, so `ia32` isn't a target.
+- **Window controls:** the window uses `titleBarStyle: 'hidden'` so the header doubles as the title bar. On Windows and Linux this hides minimize, maximize and close unless `titleBarOverlay` is set, so `electron/main.ts` enables it in the header colour. Keep its `color` and `height` in sync with `theme.palette.primary.main` and `HEADER_HEIGHT` in `src/theme.ts`.
+- **electron-builder 26 config:** `publisherName` lives under `win.signtoolOptions`, not directly under `win`.
 
 ### Prerequisites
 
 - **Icons** in `build/`: `icon.icns` (macOS), `icon.ico` (Windows), `icon.png` (Linux, 512 px or more). They're **not in the repository yet**, so packaging uses the default Electron icon or fails on some targets. See `build/README.md` for how to generate them.
 - **macOS signing and notarisation:** the config enables `hardenedRuntime` with `build/entitlements.mac.plist`. Signing needs a *Developer ID Application* certificate in the keychain (or `CSC_LINK`/`CSC_KEY_PASSWORD`). Notarisation needs `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Without them, electron-builder produces an unsigned build that Gatekeeper blocks on other machines.
-- **Windows signing:** `verifyUpdateCodeSignature` is `false`. Unsigned installers trigger SmartScreen warnings.
+- **Windows signing:** no certificate is configured and `verifyUpdateCodeSignature` is `false`. Unsigned installers trigger SmartScreen warnings.
 
 ## Versioning
 

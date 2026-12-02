@@ -2,6 +2,8 @@
   "name": "api-tester",
   "private": true,
   "version": "0.0.0",
+  "description": "Desktop API client for sending HTTP requests and organizing them in collections",
+  "author": "Roberto Salazar C.",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -75,7 +77,7 @@
           "target": "nsis",
           "arch": [
             "x64",
-            "ia32"
+            "arm64"
           ]
         },
         {
@@ -86,7 +88,9 @@
         }
       ],
       "icon": "build/icon.ico",
-      "publisherName": "API Tester",
+      "signtoolOptions": {
+        "publisherName": "API Tester"
+      },
       "verifyUpdateCodeSignature": false
     },
     "nsis": {
