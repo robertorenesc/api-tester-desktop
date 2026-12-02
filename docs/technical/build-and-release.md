@@ -30,7 +30,7 @@ Configured in `package.json` under `"build"`:
 | `npm run electron:build:all` | macOS, Windows, Linux | All of the above + AppImage, deb, rpm |
 | `npm run electron:build` | Current OS defaults | — |
 
-Cross-compiling has limits. Build macOS artifacts on macOS. Windows installers build from macOS without Wine (verified with electron-builder 26.18), but they're unsigned; sign on a Windows runner for releases. Linux `rpm` needs `rpmbuild`.
+Release builds run on each target OS in CI (see below). Locally, cross-compiling has limits: build macOS artifacts on macOS; Windows installers build from macOS without Wine (verified with electron-builder 26.18); Linux `rpm` needs `rpmbuild`, and `deb` needs `linux.maintainer` (set).
 
 ### Platform notes
 
@@ -50,17 +50,52 @@ Cross-compiling has limits. Build macOS artifacts on macOS. Windows installers b
   - MAJOR: incompatible data-file change (see [schema evolution](data-model-and-persistence.md#schema-evolution))
   - MINOR: new user-visible feature
   - PATCH: bug fixes only
-- Tag releases `vX.Y.Z` on `main`.
-- Keep release notes in the GitHub Release, grouped as **Added / Changed / Fixed / Known issues** and linking to the [Known issues](known-issues.md) page.
+- Tag releases `vX.Y.Z` on `main`. A tag with a suffix (`v1.2.0-beta.1`) is published as a **pre-release**.
+- Release notes are generated from merged PRs, with the download and install instructions from `.github/release-notes.md` at the top. Edit the release afterwards to add highlights or **Known issues**.
+
+## Continuous integration and releases (GitHub Actions)
+
+| Workflow | Runs on | What it does |
+|---|---|---|
+| `.github/workflows/ci.yml` | Every PR, and pushes to `main` | Lint, `typecheck:e2e`, `build` (includes `tsc -b`), unit tests, then the full E2E suite on Ubuntu under `xvfb`. On failure it uploads the Playwright report as an artifact |
+| `.github/workflows/release.yml` | Tags `v*`; PRs that change packaging (`package.json`, `electron/`, `build/`, the workflow); manual runs | Builds installers natively on `macos-latest`, `windows-latest` and `ubuntu-latest`. On a tag, a final job creates the GitHub Release with all installers attached. Otherwise the installers are kept as workflow artifacts for 14 days |
+
+```mermaid
+flowchart LR
+    tag[git push origin vX.Y.Z] --> mac[Package macOS<br/>dmg + zip, arm64 + x64]
+    tag --> win[Package Windows<br/>NSIS x64+arm64, portable]
+    tag --> lin[Package Linux<br/>AppImage, deb, rpm]
+    mac --> pub[Publish job<br/>gh release create]
+    win --> pub
+    lin --> pub
+```
+
+Design notes:
+- **One publishing job.** Each OS job only uploads artifacts (`--publish never`); the `publish` job downloads them all and creates the release once. This avoids the race where parallel electron-builder jobs create duplicate draft releases.
+- **Tag/version guard.** Packaging fails if the tag isn't `v` + `package.json#version`, so artifact names and the release always agree.
+- **Unsigned builds.** No signing secrets are configured. macOS builds are **ad-hoc signed** (`-c.mac.identity=-`) so Apple Silicon Macs report an unidentified developer instead of a "damaged" app; this needs the `com.apple.security.cs.disable-library-validation` entitlement in `build/entitlements.mac.plist`. Windows installers trigger SmartScreen.
+- **Artifact names** have no spaces (`artifactName` in `package.json#build`), so download URLs are stable: `API-Tester-<version>-mac-arm64.dmg`, `API-Tester-Setup-<version>.exe`, `API-Tester-Portable-<version>.exe`, `API-Tester-<version>-linux-<arch>.AppImage`/`.deb`/`.rpm`.
+
+### Adding code signing later
+
+| Platform | Secrets to add (repository settings › Secrets and variables › Actions) | Workflow change |
+|---|---|---|
+| macOS | `CSC_LINK` (base64 `.p12` of a *Developer ID Application* certificate), `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | Remove `-c.mac.identity=-` and `CSC_IDENTITY_AUTO_DISCOVERY`; pass the secrets as `env` on the macOS job. electron-builder signs and notarises |
+| Windows | `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` (or Azure Trusted Signing settings) | Pass them as `env` on the Windows job |
 
 ## Release checklist
 
-1. `main` is green: `npm run lint && npm run test:e2e`.
+1. `main` is green in CI.
 2. Screenshots are current: run `npm run test:e2e:docs` if the UI changed, and review the image diff.
-3. Bump `package.json#version` and commit `chore(release): vX.Y.Z`.
-4. Build on each target OS (or CI matrix) with signing credentials.
-5. Smoke-test each installer: install, launch, send a request, save it, restart, confirm it persists.
-6. Tag, push the tag, and create the GitHub Release with artifacts and notes.
+3. Bump the version in a PR: `npm version X.Y.Z --no-git-tag-version`, commit `chore(release): vX.Y.Z`, merge.
+4. Tag the merge commit on `main` and push the tag:
+   ```bash
+   git switch main && git pull
+   git tag vX.Y.Z && git push origin vX.Y.Z
+   ```
+5. Watch the **Release** workflow (`gh run watch`). When it finishes, the release is on the Releases page.
+6. Smoke-test the published installers on each OS: install, launch, send a request, save it, restart, confirm it persists.
+7. If something is wrong: delete the release and the tag (`gh release delete vX.Y.Z --cleanup-tag`), fix, and release a new patch version. Don't re-use a published version number.
 
 ## Dependency maintenance
 
