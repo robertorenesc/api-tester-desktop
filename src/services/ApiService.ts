@@ -33,13 +33,8 @@ class ApiService {
         const timeoutId = setTimeout(() => controller.abort(), timeout)
 
         try {
-            // Prepare headers - don't force Content-Type
+            // Content-Type is decided by the caller (RequestPanel derives it from the body type)
             const requestHeaders: HeadersInit = { ...headers }
-
-            // Only add Content-Type if body exists and no Content-Type is provided
-            if (body && !requestHeaders['Content-Type'] && !requestHeaders['content-type']) {
-                requestHeaders['Content-Type'] = 'application/json'
-            }
 
             const options: RequestInit = {
                 method,
@@ -47,8 +42,8 @@ class ApiService {
                 signal: controller.signal,
             }
 
-            // Add body for methods that support it
-            if (body && ['POST', 'PUT', 'PATCH'].includes(method)) {
+            // fetch() forbids a body only on GET and HEAD
+            if (body && method !== 'GET' && method !== 'HEAD') {
                 options.body = body
             }
 

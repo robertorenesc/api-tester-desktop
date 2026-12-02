@@ -121,6 +121,40 @@ test.describe('Sending requests', () => {
         expect(echo.body).toEqual({ active: false })
     })
 
+    test('x-www-form-urlencoded body is sent from the Form Data table', async ({ app }) => {
+        await app.setMethod('POST')
+        await app.setUrl(`${MOCK_URL}/api/echo`)
+        await app.openOptionsTab('Body')
+        await app.requestOptions.getByRole('radio', { name: 'x-www-form-urlencoded' }).check()
+        await app.fillKeyValueTable(app.requestOptions, { name: 'Ada Lovelace', role: 'admin' })
+        await app.docShot('options-form-body')
+
+        await app.send()
+        const echo = await app.responseJson<{ headers: Record<string, string>, body: unknown }>()
+        expect(echo.headers['content-type']).toBe('application/x-www-form-urlencoded')
+        expect(echo.body).toBe('name=Ada+Lovelace&role=admin')
+    })
+
+    test('Text body is sent as-is with Content-Type text/plain', async ({ app }) => {
+        await app.setMethod('PUT')
+        await app.setUrl(`${MOCK_URL}/api/echo`)
+        await app.setTextBody('hello, plain world')
+        await app.docShot('options-text-body')
+
+        await app.send()
+        const echo = await app.responseJson<{ headers: Record<string, string>, body: unknown }>()
+        expect(echo.headers['content-type']).toBe('text/plain')
+        expect(echo.body).toBe('hello, plain world')
+    })
+
+    test('a body is also sent with DELETE', async ({ app }) => {
+        await app.setMethod('DELETE')
+        await app.setUrl(`${MOCK_URL}/api/echo`)
+        await app.setJsonBody('{"reason": "duplicate"}')
+        await app.send()
+        expect((await app.responseJson<{ body: unknown }>()).body).toEqual({ reason: 'duplicate' })
+    })
+
     test('shows a loading state while the request is in flight', async ({ app }) => {
         await app.setUrl(`${MOCK_URL}/api/slow`)
         await app.sendButton.click()

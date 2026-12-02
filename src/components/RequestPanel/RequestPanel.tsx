@@ -10,7 +10,8 @@ import { UrlService } from '../../services/UrlService'
 import { useRequestExecution } from '../../hooks/useRequestExecution'
 import { validateHttpMethod } from '../../utils/typeGuards'
 import type { Parameter } from './RequestPanelOptions/ParameterTable'
-import type { RequestData } from '../../types/storage'
+import type { BodyType, RequestData } from '../../types/storage'
+import { defaultContentType, resolveBodyType } from '../../utils/body'
 import { HEADER_HEIGHT, TAB_HEIGHT } from '../../theme'
 
 interface RequestPanelProps {
@@ -18,9 +19,11 @@ interface RequestPanelProps {
     onNameChange: (name: string) => void
     initialRequestData?: RequestData
     onStateChange?: (state: RequestData) => void
+    /** Called when a curl command is pasted into the URL field */
+    onImportCurl?: (command: string) => void
 }
 
-const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }: RequestPanelProps) => {
+const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, onImportCurl }: RequestPanelProps) => {
     // Validate and set initial method using type guard
     const [method, setMethod] = useState<HttpMethod>(() =>
         validateHttpMethod(initialRequestData?.method, 'GET')
@@ -60,6 +63,9 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
     ])
 
     const [body, setBody] = useState(initialRequestData?.body || '')
+    const [bodyType, setBodyType] = useState<BodyType>(() =>
+        resolveBodyType(initialRequestData?.body || '', initialRequestData?.bodyType)
+    )
 
     // Use refs to track current values without causing re-renders
     const queryParamsRef = useRef(queryParams)
@@ -74,6 +80,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
             setMethod(validateHttpMethod(initialRequestData.method, 'GET'))
             setUrl(initialRequestData.url || '')
             setBody(initialRequestData.body || '')
+            setBodyType(resolveBodyType(initialRequestData.body || '', initialRequestData.bodyType))
 
             // Update headers
             if (initialRequestData.headers && Object.keys(initialRequestData.headers).length > 0) {
@@ -188,8 +195,16 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
                 headersRecord[h.key] = h.value
             })
 
-        await executeRequest(method, finalUrl, headersRecord, body)
-    }, [url, pathParams, headers, method, body, executeRequest])
+        // Default the Content-Type from the body type unless the user set one
+        const sendBody = bodyType !== 'none' && body ? body : undefined
+        const contentType = defaultContentType(bodyType)
+        const hasContentType = Object.keys(headersRecord).some(k => k.toLowerCase() === 'content-type')
+        if (sendBody && contentType && !hasContentType) {
+            headersRecord['Content-Type'] = contentType
+        }
+
+        await executeRequest(method, finalUrl, headersRecord, sendBody)
+    }, [url, pathParams, headers, method, body, bodyType, executeRequest])
 
     const handleSaveRequest = useCallback(() => {
         setSaveDialogOpen(true)
@@ -230,9 +245,10 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
             headers: headersRecord,
             parameters,
             pathParameters,
-            body
+            body,
+            bodyType
         }
-    }, [name, method, url, headers, queryParams, pathParams, body])
+    }, [name, method, url, headers, queryParams, pathParams, body, bodyType])
 
     // Get current request data for saving - use memoized value
     const getCurrentRequestData = useCallback((): RequestData => {
@@ -262,6 +278,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
                     onUrlChange={setUrl}
                     onSend={handleSendRequest}
                     isLoading={isLoading}
+                    onPasteCurl={onImportCurl}
                 />
             </Box>
             <Box
@@ -291,10 +308,12 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange }:
                         queryParams={queryParams}
                         pathParams={pathParams}
                         body={body}
+                        bodyType={bodyType}
                         onHeadersChange={setHeaders}
                         onQueryParamsChange={handleQueryParamsChange}
                         onPathParamsChange={setPathParams}
                         onBodyChange={setBody}
+                        onBodyTypeChange={setBodyType}
                     />
                 </Box>
                 <Box

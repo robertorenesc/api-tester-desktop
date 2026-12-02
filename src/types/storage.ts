@@ -1,3 +1,6 @@
+/** How the request body is edited and sent. `text` = raw text sent as-is. */
+export type BodyType = 'none' | 'json' | 'form-urlencoded' | 'text'
+
 export interface RequestData {
     title: string
     method: string
@@ -6,6 +9,7 @@ export interface RequestData {
     parameters: Record<string, string>  // Query parameters
     pathParameters?: Record<string, string>  // Path parameters (optional for backward compatibility)
     body: string
+    bodyType?: BodyType  // Optional for backward compatibility; inferred from `body` when missing
 }
 
 export interface Collection {
