@@ -31,7 +31,7 @@ If you're new to the codebase, read the pages in this order: [Architecture](arch
 | Component library | MUI (Material UI) + Emotion | 9.6 |
 | Code editor (body, response) | CodeMirror 6 via `@uiw/react-codemirror` | 4.25 |
 | Language | TypeScript (strict) | 6.0 |
-| Bundler / dev server | Vite + `vite-plugin-electron` | 8.4 / 1.2 |
+| Bundler / dev server | Vite + `vite-plugin-electron` | 8.3.8 (pinned) / 1.2 |
 | Packaging | electron-builder | 26.18 |
 | Linting | ESLint (flat config) + typescript-eslint | 10.16 |
 | End-to-end tests | Playwright (`_electron`) | 1.65 |

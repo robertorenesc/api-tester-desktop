@@ -65,5 +65,7 @@ Cross-compiling has limits. Build macOS artifacts on macOS. Windows installers b
 ## Dependency maintenance
 
 - Check for updates with `npx npm-check-updates`. Upgrade in a dedicated PR (`chore(deps): …`), then run the full E2E suite.
-- **Pinned on purpose:** `typescript ~6.0` until `typescript-eslint` supports TypeScript 7.
+- **Pinned on purpose:**
+  - `typescript ~6.0` until `typescript-eslint` supports TypeScript 7.
+  - `vite 8.3.8` (exact): the newest version allowed by the organisation's dependency policy. Don't let `npm-check-updates` raise it; check `npm ls vite` shows only 8.3.8 after any upgrade.
 - `npm audit` currently reports advisories in `tar` and `minimatch`. They're pulled in by electron-builder's packaging toolchain, not shipped in the app. The only automatic "fix" downgrades electron-builder to 24, which isn't acceptable. Re-check on each electron-builder release.
