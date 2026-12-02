@@ -76,6 +76,17 @@ jobs:
         env:
           # Don't look for signing identities in the runner's keychain / cert store
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # electron-builder skips signing on PR builds by default; sign anyway so the
+          # PR smoke test produces exactly what a release ships (ad-hoc only, no secrets)
+          CSC_FOR_PULL_REQUEST: 'true'
+
+      - name: Verify the macOS signature
+        if: runner.os == 'macOS'
+        run: |
+          for app in release/mac*/*.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime' || { echo "::error::$app is not signed with the hardened runtime"; exit 1; }
+          done
 
       - uses: actions/upload-artifact@v7
         with:

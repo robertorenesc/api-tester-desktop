@@ -73,7 +73,7 @@ flowchart LR
 Design notes:
 - **One publishing job.** Each OS job only uploads artifacts (`--publish never`); the `publish` job downloads them all and creates the release once. This avoids the race where parallel electron-builder jobs create duplicate draft releases.
 - **Tag/version guard.** Packaging fails if the tag isn't `v` + `package.json#version`, so artifact names and the release always agree.
-- **Unsigned builds.** No signing secrets are configured. macOS builds are **ad-hoc signed** (`-c.mac.identity=-`) so Apple Silicon Macs report an unidentified developer instead of a "damaged" app; this needs the `com.apple.security.cs.disable-library-validation` entitlement in `build/entitlements.mac.plist`. Windows installers trigger SmartScreen.
+- **Unsigned builds.** No signing secrets are configured. macOS builds are **ad-hoc signed** (`-c.mac.identity=-`) so Apple Silicon Macs report an unidentified developer instead of a "damaged" app; this needs the `com.apple.security.cs.disable-library-validation` entitlement in `build/entitlements.mac.plist`. `CSC_FOR_PULL_REQUEST=true` makes PR builds sign too (electron-builder skips signing on PRs by default), and a `codesign --verify --deep --strict` step fails the job if the signature or hardened runtime is missing. Windows installers trigger SmartScreen.
 - **Artifact names** have no spaces (`artifactName` in `package.json#build`), so download URLs are stable: `API-Tester-<version>-mac-arm64.dmg`, `API-Tester-Setup-<version>.exe`, `API-Tester-Portable-<version>.exe`, `API-Tester-<version>-linux-<arch>.AppImage`/`.deb`/`.rpm`.
 
 ### Adding code signing later
