@@ -60,7 +60,10 @@ test.describe('Environments and variables', () => {
             await dialog.getByPlaceholder('Environment name').fill('Local')
             await expect(dialog.getByText('An environment with this name already exists')).toBeVisible()
             await expect(dialog.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
+            // Escape cancels the new name only; the dialog and its changes stay
             await dialog.getByPlaceholder('Environment name').press('Escape')
+            await expect(dialog.getByPlaceholder('Environment name')).toBeHidden()
+            await expect(dialog.getByRole('button', { name: 'Add Environment' })).toBeVisible()
 
             await dialog.getByRole('button', { name: 'Delete environment Staging' }).click()
             await expect(dialog.getByRole('button', { name: 'Staging', exact: true })).toBeHidden()

@@ -139,6 +139,9 @@ const EnvironmentsPanel = ({
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') handleAddEnvironment()
                                 if (e.key === 'Escape') {
+                                    // Cancel only the new name: without this the dialog also gets
+                                    // Escape, closes and discards every unsaved change
+                                    e.stopPropagation()
                                     setIsAddingEnv(false)
                                     setNewEnvName('')
                                 }
