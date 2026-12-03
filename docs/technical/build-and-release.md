@@ -76,7 +76,7 @@ flowchart LR
     ver -- only docs/tests/CI --> skip[No release]
     ver -- app changed --> mac[Package macOS<br/>dmg + zip, arm64 + x64]
     ver --> win[Package Windows<br/>NSIS x64+arm64, portable]
-    ver --> lin[Package Linux<br/>AppImage, deb, rpm]
+    ver -.-> lin[Package Linux<br/>disabled]
     mac --> pub[Publish job<br/>tag + gh release create]
     win --> pub
     lin --> pub
@@ -87,6 +87,7 @@ Design notes:
 - **Release only after green CI.** The workflow is triggered by the CI run on `main` finishing, and only proceeds if it succeeded on a push to this repository. Releases run one at a time; if two merges land close together, the later one includes both.
 - **The workflow creates the tag** (`gh release create --target <sha>`), with the version also written into `package.json` inside the build, so artifact names and the release always agree. Tags pushed with the workflow token don't trigger other workflows, so there's no second run.
 - **Unsigned builds.** No signing secrets are configured. macOS builds are **ad-hoc signed** (`-c.mac.identity=-`) so Apple Silicon Macs report an unidentified developer instead of a "damaged" app; this needs the `com.apple.security.cs.disable-library-validation` entitlement in `build/entitlements.mac.plist`. `CSC_FOR_PULL_REQUEST=true` makes PR builds sign too (electron-builder skips signing on PRs by default), and a `codesign --verify --deep --strict` step fails the job if the signature or hardened runtime is missing. Windows installers trigger SmartScreen.
+- **Linux installers are disabled.** The Linux entry of the packaging matrix is commented out, and so are the Linux rows in `.github/release-notes.md` and `docs/user/01-getting-started.md`; uncomment all three to bring them back. The Linux packaging config in `package.json` is kept, and `npx electron-builder --linux` still works locally. E2E tests still run on Linux in CI.
 - **Artifact names** have no spaces (`artifactName` in `package.json#build`), so download URLs are stable: `API-Tester-<version>-mac-arm64.dmg`, `API-Tester-Setup-<version>.exe`, `API-Tester-Portable-<version>.exe`, `API-Tester-<version>-linux-<arch>.AppImage`/`.deb`/`.rpm`.
 
 ### Adding code signing later

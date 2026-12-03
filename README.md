@@ -7,7 +7,7 @@ A modern, desktop-first API testing tool built with React, TypeScript, and Elect
 
 ## ⬇️ Download
 
-Installers for Windows, macOS and Linux are on the [Releases page](https://github.com/robertorenesc/api-tester-desktop/releases/latest). See [Getting started](docs/user/01-getting-started.md#install) for which file to pick.
+Installers for Windows and macOS are on the [Releases page](https://github.com/robertorenesc/api-tester-desktop/releases/latest). See [Getting started](docs/user/01-getting-started.md#install) for which file to pick.
 
 ## 📚 Documentation
 

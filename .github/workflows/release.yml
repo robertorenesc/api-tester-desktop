@@ -102,9 +102,11 @@ jobs:
           - name: Windows
             os: windows-latest
             args: --win
-          - name: Linux
-            os: ubuntu-latest
-            args: --linux
+          # Linux installers are disabled for now. To re-enable, uncomment this entry and the
+          # Linux lines in .github/release-notes.md and docs/user/01-getting-started.md.
+          # - name: Linux
+          #   os: ubuntu-latest
+          #   args: --linux
     steps:
       - uses: actions/checkout@v7
         with:

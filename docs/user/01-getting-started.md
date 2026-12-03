@@ -10,7 +10,12 @@ Download the file for your system from the latest release on the [Releases page]
 | Windows, no install | `API-Tester-Portable-<version>.exe` | Run it directly, for example from a USB drive |
 | macOS, Apple Silicon (M1 and later) | `API-Tester-<version>-mac-arm64.dmg` | Open the DMG and drag **API Tester** to **Applications** |
 | macOS, Intel | `API-Tester-<version>-mac-x64.dmg` | Same as above |
+
+<!-- Linux installers are disabled for now (see .github/workflows/release.yml). Restore this row to the table when they're back:
 | Linux | `.AppImage`, `.deb` or `.rpm` | Make the AppImage executable (`chmod +x`) and run it, or install the package with your package manager |
+-->
+
+On Linux, run the app from source for now (see the [README](../../README.md#development)).
 
 Not sure which Mac you have? Apple menu › **About This Mac**: *Chip: Apple M…* means Apple Silicon.
 
