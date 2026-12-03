@@ -1,34 +1,95 @@
 name: Release
 
 # Builds the installers on each OS.
-# - On a version tag (vX.Y.Z, or vX.Y.Z-beta.1 for a pre-release) it publishes them as a
-#   GitHub Release. The tag must match package.json#version.
-# - On pull requests that touch packaging it only builds them (packaging smoke test);
-#   the installers are kept as workflow artifacts for 14 days.
+# - Every merge to main whose CI passed is released automatically: the version comes from the
+#   commit messages since the last vX.Y.Z tag (.github/scripts/next-version.sh), and merges that
+#   only change docs, tests or CI are skipped.
+# - A manual run on main (Actions › Release › Run workflow) can force a release with a chosen bump.
+# - Pull requests that touch packaging only build the installers (smoke test), kept as
+#   workflow artifacts for 14 days.
 # See docs/technical/build-and-release.md.
 on:
-  push:
-    tags: ['v*']
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   pull_request:
     paths:
       - '.github/workflows/release.yml'
+      - '.github/scripts/next-version.sh'
       - '.github/release-notes.md'
       - 'package.json'
       - 'package-lock.json'
       - 'electron/**'
       - 'build/**'
   workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump (auto = from commit messages, skips docs/test/CI-only changes)'
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: release-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  # Releases queue up; PR smoke tests are replaced by newer pushes
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  version:
+    name: Decide the version
+    # Release only after CI succeeded on a push to main of this repository
+    if: >-
+      github.event_name != 'workflow_run' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.next.outputs.release }}
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+          fetch-depth: 0 # history and tags, to find the last release
+
+      - name: Next version
+        id: next
+        env:
+          TARGET_SHA: ${{ steps.sha.outputs.sha }}
+          BUMP: ${{ inputs.bump || 'auto' }}
+          ON_MAIN: ${{ github.event_name == 'workflow_run' || github.ref == 'refs/heads/main' }}
+        run: |
+          if [ "$ON_MAIN" = true ]; then
+            .github/scripts/next-version.sh
+          else
+            # PR or manual run on another branch: build only, never release
+            v="$(node -p "require('./package.json').version")"
+            { echo release=false; echo "version=$v"; echo "tag=v$v"; } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.next.outputs.release }}" = true ]; then
+            echo "### Releasing ${{ steps.next.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### No release (build only, or nothing to release)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   package:
     name: Package (${{ matrix.name }})
+    needs: version
+    # On main, build only when there is something to release
+    if: needs.version.outputs.release == 'true' || github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -46,23 +107,21 @@ jobs:
             args: --linux
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - name: Check the tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        run: |
-          expected="v$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version ($expected). Bump the version, commit, then tag."
-            exit 1
-          fi
-
       - run: npm ci
+
+      # The tag is the source of truth; package.json#version in the repository isn't updated
+      - name: Set the release version
+        if: needs.version.outputs.release == 'true'
+        shell: bash
+        run: npm version "${{ needs.version.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Install rpmbuild
         if: runner.os == 'Linux'
@@ -103,30 +162,32 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: package
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [version, package]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
 
       - uses: actions/download-artifact@v8
         with:
           path: installers
           merge-multiple: true
 
+      # Creates the tag on the released commit, then the release with every installer
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          SHA: ${{ needs.version.outputs.sha }}
         run: |
           ls -l installers
-          prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" installers/* \
+          gh release create "$TAG" installers/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "API Tester ${GITHUB_REF_NAME#v}" \
+            --target "$SHA" \
+            --title "API Tester ${TAG#v}" \
             --notes-file .github/release-notes.md \
-            --generate-notes \
-            --verify-tag \
-            $prerelease
+            --generate-notes
