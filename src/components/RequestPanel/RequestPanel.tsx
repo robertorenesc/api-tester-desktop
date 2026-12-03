@@ -317,6 +317,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden',
+                        minWidth: 0,
                         maxWidth: 550
                     }}
                 >
@@ -341,7 +342,10 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
                         borderRadius: 1,
                         display: 'flex',
                         flexDirection: 'column',
-                        overflow: 'hidden'
+                        overflow: 'hidden',
+                        // flex items default to min-width: auto, so a long response line would
+                        // widen the panel (and the window) instead of wrapping
+                        minWidth: 0
                     }}
                 >
                     <RequestPanelResponse response={response} isLoading={isLoading} />

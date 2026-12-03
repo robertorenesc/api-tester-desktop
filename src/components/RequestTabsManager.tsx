@@ -110,7 +110,8 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
     }
 
     return (
-        <Box sx={{ width: '100%', mt: 2, ml: 2 }}>
+        // minWidth 0: let the panel shrink to the window instead of growing with long content
+        <Box sx={{ flex: 1, minWidth: 0, mt: 2, ml: 2 }}>
             <Box sx={{ borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between', ml: -2, pl: 2 }}>
                 <Tabs
                     value={activeTab}
