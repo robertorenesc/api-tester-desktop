@@ -145,4 +145,4 @@ Review the image diff in the PR like any other change. Ordinary `npm run test:e2
 
 When the e2e job fails, download the **playwright-report** artifact from the run and open it with `npx playwright show-report <folder>`; traces are included for failed tests.
 
-Packaging on all three OSes is checked by the Release workflow on PRs that touch packaging (see [Build and release](build-and-release.md#continuous-integration-and-releases-github-actions)).
+Packaging on all three OSes is checked by the Release workflow on PRs that touch packaging, and every merge to `main` that changes the app is released automatically once CI passes (see [Build and release](build-and-release.md#continuous-integration-and-releases-github-actions)).
