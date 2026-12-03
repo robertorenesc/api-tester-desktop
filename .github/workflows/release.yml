@@ -1,0 +1,132 @@
+name: Release
+
+# Builds the installers on each OS.
+# - On a version tag (vX.Y.Z, or vX.Y.Z-beta.1 for a pre-release) it publishes them as a
+#   GitHub Release. The tag must match package.json#version.
+# - On pull requests that touch packaging it only builds them (packaging smoke test);
+#   the installers are kept as workflow artifacts for 14 days.
+# See docs/technical/build-and-release.md.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - '.github/release-notes.md'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'electron/**'
+      - 'build/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  package:
+    name: Package (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            # No Developer ID certificate yet: ad-hoc sign so Apple Silicon Macs can open it
+            args: --mac -c.mac.identity=-
+          - name: Windows
+            os: windows-latest
+            args: --win
+          - name: Linux
+            os: ubuntu-latest
+            args: --linux
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version ($expected). Bump the version, commit, then tag."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Install rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - run: npm run build
+
+      - name: Package installers
+        shell: bash
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        env:
+          # Don't look for signing identities in the runner's keychain / cert store
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # electron-builder skips signing on PR builds by default; sign anyway so the
+          # PR smoke test produces exactly what a release ships (ad-hoc only, no secrets)
+          CSC_FOR_PULL_REQUEST: 'true'
+
+      - name: Verify the macOS signature
+        if: runner.os == 'macOS'
+        run: |
+          for app in release/mac*/*.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime' || { echo "::error::$app is not signed with the hardened runtime"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l installers
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "API Tester ${GITHUB_REF_NAME#v}" \
+            --notes-file .github/release-notes.md \
+            --generate-notes \
+            --verify-tag \
+            $prerelease

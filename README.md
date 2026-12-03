@@ -1,6 +1,13 @@
 # API Tester
 
+[![CI](https://github.com/robertorenesc/api-tester-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/robertorenesc/api-tester-desktop/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/robertorenesc/api-tester-desktop?include_prereleases&sort=semver)](https://github.com/robertorenesc/api-tester-desktop/releases/latest)
+
 A modern, desktop-first API testing tool built with React, TypeScript, and Electron. Test REST APIs with a clean, intuitive interface and organize your requests in collections.
+
+## ⬇️ Download
+
+Installers for Windows, macOS and Linux are on the [Releases page](https://github.com/robertorenesc/api-tester-desktop/releases/latest). See [Getting started](docs/user/01-getting-started.md#install) for which file to pick.
 
 ## 📚 Documentation
 
@@ -97,8 +104,8 @@ Quick start: `npm install && npm run dev` · Tests: `npm test` (unit) and `npm r
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd api-tester
+git clone https://github.com/robertorenesc/api-tester-desktop.git
+cd api-tester-desktop
 
 # Install dependencies
 npm install

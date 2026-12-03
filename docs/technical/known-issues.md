@@ -21,6 +21,7 @@ Also missing compared with the previous JavaScript version of the app (not bugs,
 |---|---|
 | Pasting or typing a URL didn't populate the Query or Path parameter tables (path parameters appeared only with slow typing) | Removed the tab-state feedback loop (`RequestTabsManager.currentState` passed back down as `initialRequestData`). Covered by `02-sending-requests › query parameters stay in sync with the URL` and `› path parameters are detected…` |
 | **TD-2 (data loss):** a data file that failed to parse was silently replaced by an empty workspace about 1 s after launch, and writes weren't atomic | The main process moves an unparseable file (invalid JSON or wrong shape) to `<file>.corrupt-<timestamp>` before the app starts empty; an unreadable file is left in place and saving is disabled for the session; writes go to `<file>.tmp` and are renamed over the data file. The user sees an alert naming the backup. Covered by `08-data-safety` |
+| **TD-7:** no CI pipeline | GitHub Actions: `ci.yml` (lint, types, build, unit and E2E tests on every PR) and `release.yml` (installers for macOS, Windows and Linux, published as a GitHub Release on version tags) |
 | **KI-3:** the *x-www-form-urlencoded* body type sent nothing (the form table was local state) | `RequestPanel` owns `body` and the new `bodyType`; `RequestBody` is controlled and serialises form rows with `URLSearchParams` on every edit. The `Content-Type` defaults from the body type. Covered by `02-sending-requests › x-www-form-urlencoded body is sent…` |
 | **KI-4:** **Format** only changed the editor text | Format now calls `onChange`. Covered by `05-saving-requests › "Format" updates the JSON body…` |
 | Non-JSON bodies of saved requests were shown as "None" and lost on the next edit; bodies were dropped for `DELETE` and `OPTIONS` | New **Text** body type, `bodyType` persisted (inferred for older files); `ApiService` sends a body for every method but GET and HEAD |
@@ -35,7 +36,6 @@ Also missing compared with the previous JavaScript version of the app (not bugs,
 | **TD-4** | 6 × `react-hooks/set-state-in-effect` (props mirrored into state) | Medium | Same family as the param-sync bug. Refactor to derived state or keyed remounts, then make the rule an error again |
 | **TD-5** | Electron hardening: no CSP, `sandbox` not explicit, no navigation or window-open guards | Medium | See [IPC and security › Hardening backlog](ipc-and-security.md#hardening-backlog) |
 | **TD-6** | Secrets (tokens in headers and variables) stored in plain text | Medium | `safeStorage` for values marked secret |
-| **TD-7** | No CI pipeline | Medium | Proposed workflow in [Testing › CI](testing.md#ci-recommendation) |
 | **TD-8** | Single 1.1 MB renderer chunk | Low | Lazy-load CodeMirror languages and dialogs |
 | **TD-9** | Dead code: `MainMenu.tsx`, `useRequestState.ts`, `useUrlSync.ts`, four unused `ValidationService` methods; HTTP method colours hard-coded outside the theme | Low | Delete or wire up |
 | **TD-10** | No schema version in the data file | Low (until the first breaking change) | Add `schemaVersion` with a migration hook |

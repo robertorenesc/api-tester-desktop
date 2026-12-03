@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "description": "Desktop API client for sending HTTP requests and organizing them in collections",
   "author": "Roberto Salazar C.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/robertorenesc/api-tester-desktop.git"
+  },
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -56,7 +60,8 @@
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist"
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "artifactName": "API-Tester-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
       "contents": [
@@ -101,7 +106,8 @@
       "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "API Tester"
+      "shortcutName": "API Tester",
+      "artifactName": "API-Tester-Setup-${version}.${ext}"
     },
     "linux": {
       "target": [
@@ -110,7 +116,12 @@
         "rpm"
       ],
       "category": "Development",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "API-Tester-${version}-linux-${arch}.${ext}",
+      "maintainer": "API Tester maintainers"
+    },
+    "portable": {
+      "artifactName": "API-Tester-Portable-${version}.${ext}"
     }
   },
   "dependencies": {

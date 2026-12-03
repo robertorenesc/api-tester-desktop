@@ -2,15 +2,21 @@
 
 ## Install
 
-API Tester is distributed as an installer for your operating system:
+Download the file for your system from the latest release on the [Releases page](https://github.com/robertorenesc/api-tester-desktop/releases/latest):
 
 | System | File | How to install |
 |---|---|---|
-| macOS | `API Tester-<version>.dmg` | Open the DMG and drag **API Tester** to **Applications** |
-| Windows | `API Tester Setup <version>.exe` | Run the installer and follow the steps. A portable `.exe` that needs no installation is also available |
-| Linux | `.AppImage`, `.deb` or `.rpm` | Make the AppImage executable and run it, or install the package with your package manager |
+| Windows | `API-Tester-Setup-<version>.exe` | Run the installer and follow the steps. Works on Intel/AMD and ARM PCs |
+| Windows, no install | `API-Tester-Portable-<version>.exe` | Run it directly, for example from a USB drive |
+| macOS, Apple Silicon (M1 and later) | `API-Tester-<version>-mac-arm64.dmg` | Open the DMG and drag **API Tester** to **Applications** |
+| macOS, Intel | `API-Tester-<version>-mac-x64.dmg` | Same as above |
+| Linux | `.AppImage`, `.deb` or `.rpm` | Make the AppImage executable (`chmod +x`) and run it, or install the package with your package manager |
 
-> Pre-release builds may be unsigned. On macOS, if you see *"cannot be opened because the developer cannot be verified"*, right-click the app, choose **Open**, then **Open** again.
+Not sure which Mac you have? Apple menu › **About This Mac**: *Chip: Apple M…* means Apple Silicon.
+
+> **The installers aren't code-signed yet**, so the first time you open API Tester your system warns you:
+> - **Windows:** on *"Windows protected your PC"*, click **More info**, then **Run anyway**.
+> - **macOS:** if it says API Tester can't be opened, go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
 
 ## First launch
 

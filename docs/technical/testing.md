@@ -137,27 +137,12 @@ This runs the whole suite with `DOCS_SCREENSHOTS=1`. Each `app.docShot('<name>')
 
 Review the image diff in the PR like any other change. Ordinary `npm run test:e2e` runs never modify the images.
 
-## CI recommendation
+## Continuous integration
 
-No CI pipeline is configured yet (TD-7). A minimal GitHub Actions job:
+`.github/workflows/ci.yml` runs on every pull request and on `main`:
+- **checks** job: `npm run lint`, `npm run typecheck:e2e`, `npm run build`, `npm test`
+- **e2e** job: the full suite on `ubuntu-latest`, under `xvfb-run` (Electron needs a display even with its window hidden), with `CI=true` (2 retries, HTML report, `test.only` forbidden). Ubuntu 24.04 blocks the user namespaces Chromium's sandbox needs, so the job first runs `sysctl kernel.apparmor_restrict_unprivileged_userns=0`.
 
-```yaml
-jobs:
-  test:
-    runs-on: macos-latest        # or ubuntu-latest with xvfb-run
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run typecheck:e2e
-      - run: npm run test:e2e
-        env: { CI: 'true' }
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with: { name: playwright-report, path: playwright-report }
-```
+When the e2e job fails, download the **playwright-report** artifact from the run and open it with `npx playwright show-report <folder>`; traces are included for failed tests.
 
-On Linux, Electron needs a display: `xvfb-run -a npm run test:e2e`.
+Packaging on all three OSes is checked by the Release workflow on PRs that touch packaging (see [Build and release](build-and-release.md#continuous-integration-and-releases-github-actions)).
