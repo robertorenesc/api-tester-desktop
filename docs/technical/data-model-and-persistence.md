@@ -18,6 +18,7 @@ Defined in `src/types/storage.ts`.
 interface AppData {
   collections: Collection[]
   environments: Environment[]
+  activeEnvironment?: string           // name of the environment applied to requests; missing = none
 }
 
 interface Collection {
@@ -40,9 +41,11 @@ interface RequestData {
 // infers it: '' → 'none', valid JSON → 'json', anything else → 'text'.
 
 interface Environment {
-  name: string
-  variables: Record<string, string>
+  name: string                         // unique (the Variables editor rejects duplicates); referenced by activeEnvironment
+  variables: Record<string, string>    // used as {{key}} in the URL and parameters
 }
+
+// activeEnvironment naming an environment that no longer exists means none is selected.
 ```
 
 Example file:

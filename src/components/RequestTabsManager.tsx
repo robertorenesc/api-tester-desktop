@@ -4,6 +4,7 @@ import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import RequestPanel from './RequestPanel/RequestPanel'
 import VariablesDialog from './VariablesDialog/VariablesDialog'
+import EnvironmentSelector from './EnvironmentSelector'
 import type { RequestData } from '../types/storage'
 import { TAB_HEIGHT } from '../theme'
 import ImportCurlDialog from './ImportCurlDialog/ImportCurlDialog'
@@ -206,6 +207,7 @@ const RequestTabsManager = forwardRef<RequestTabsManagerRef>((_props, ref) => {
                 >
                     Variables
                 </Button>
+                <EnvironmentSelector />
             </Box>
 
             {tabs.map((tab, index) => (

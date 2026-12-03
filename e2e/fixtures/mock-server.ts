@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net'
  *   GET    /api/users              list of users (JSON)
  *   GET    /api/users/:id          single user, 404 if unknown
  *   POST   /api/users              201, echoes the created user
- *   ANY    /api/echo               echoes method, path, query, headers and body
+ *   ANY    /api/echo[/…]           echoes method, path, query, headers and body
  *   GET    /api/slow               JSON after a 1.5 s delay (loading state)
  *   GET    /api/error              500 with a JSON error body
  *   GET    /html                   small HTML page
@@ -75,7 +75,7 @@ const handler = async (req: http.IncomingMessage, res: http.ServerResponse) => {
         return user ? send(res, 200, user) : send(res, 404, { error: 'User not found' })
     }
 
-    if (url.pathname === '/api/echo') {
+    if (url.pathname === '/api/echo' || url.pathname.startsWith('/api/echo/')) {
         return send(res, 200, {
             method,
             path: url.pathname,

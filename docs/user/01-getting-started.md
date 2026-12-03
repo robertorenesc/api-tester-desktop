@@ -8,6 +8,7 @@ Download the file for your system from the latest release on the [Releases page]
 |---|---|---|
 | Windows | `API-Tester-Setup-<version>.exe` | Run the installer and follow the steps. Works on Intel/AMD and ARM PCs |
 | Windows, no install | `API-Tester-Portable-<version>.exe` | Run it directly, for example from a USB drive |
+| Windows, no install (zip) | `API-Tester-Portable-<version>.zip` | Extract it to a folder and run **API Tester.exe**. Starts faster than the single `.exe`, and works where `.exe` downloads are blocked |
 | macOS, Apple Silicon (M1 and later) | `API-Tester-<version>-mac-arm64.dmg` | Open the DMG and drag **API Tester** to **Applications** |
 | macOS, Intel | `API-Tester-<version>-mac-x64.dmg` | Same as above |
 

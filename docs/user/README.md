@@ -13,7 +13,7 @@ API Tester lets you send HTTP requests to any API, read the responses, and keep 
 5. [Organising with collections](05-collections.md): create, browse and delete collections and requests
 6. [Saving requests](06-saving-requests.md): keep a request for later
 7. [Working with tabs](07-working-with-tabs.md): several requests at once
-8. [Environments and variables](08-environments-and-variables.md): store values per environment
+8. [Environments and variables](08-environments-and-variables.md): store values per environment and use them as `{{variables}}`
 9. [Your data](09-your-data.md): where it's stored, backup and restore
 10. [Troubleshooting and FAQ](10-troubleshooting-faq.md): including current limitations
 11. [Importing cURL commands](11-importing-curl.md): open a `curl` command as a request

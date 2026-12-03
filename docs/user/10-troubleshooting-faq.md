@@ -46,7 +46,7 @@ These are known gaps. Each is tracked and covered by an automated test, so the g
 
 | Limitation | Workaround |
 |---|---|
-| Environment variables (`{{name}}`) aren't substituted into requests | Copy values from the Variables editor into the request |
+| Environment variables (`{{name}}`) work in the URL and parameters, but not yet in headers or the body | Type those values directly into the header or body |
 | For 4xx/5xx responses, the server's own error body and headers aren't shown | Use the status code; check server logs for details |
 | **+** on a collapsed collection shows nothing | Expand the collection first |
 | No request history, cookies view, or response time and size | — |

@@ -305,7 +305,7 @@ api-tester/
 
 ### Variables & Environments
 - **Environment switching**: Select active environment
-- **Variable interpolation**: Use variables in requests (planned feature)
+- **Variable interpolation**: `{{name}}` in the URL and parameters (headers and body planned)
 - **Multiple environments**: Separate configs for dev, staging, production
 
 ## 🔧 Configuration

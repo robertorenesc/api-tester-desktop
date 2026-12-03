@@ -2,7 +2,7 @@
 
 | System | File |
 |---|---|
-| **Windows** (64-bit Intel/AMD and ARM) | `API-Tester-Setup-<version>.exe` (installer) or `API-Tester-Portable-<version>.exe` (no install) |
+| **Windows** (64-bit Intel/AMD and ARM) | `API-Tester-Setup-<version>.exe` (installer) or `API-Tester-Portable-<version>.exe` (no install), also as `.zip` (extract and run **API Tester.exe**) |
 | **macOS** Apple Silicon (M1 and later) | `API-Tester-<version>-mac-arm64.dmg` |
 | **macOS** Intel | `API-Tester-<version>-mac-x64.dmg` |
 <!-- Linux installers are disabled (see the matrix in .github/workflows/release.yml)

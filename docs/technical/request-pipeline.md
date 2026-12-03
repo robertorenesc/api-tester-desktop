@@ -30,15 +30,17 @@ flowchart LR
 - **Query table to URL:** editing the table rebuilds the query string with `URLSearchParams`. Clearing every row strips the query string.
 - **URL to path table:** `:name` segments (`/:([a-zA-Z_][a-zA-Z0-9_]*)/`) become rows. Values already entered for the same key are kept.
 - **Path table to URL:** never. The URL keeps its `:placeholders`; substitution happens only at send time.
+- **URLs with variables** (`{{baseUrl}}/users?page=1`) aren't parseable by `new URL()`, so `UrlService` splits them by hand (base, `?query`, `#hash`) and restores the braces `URLSearchParams` would percent-encode. `{{token}}` typed into a query value stays readable in the URL.
 - `isLoadingInitialDataRef` suppresses the URL effects for 100 ms while a saved request is loaded into the panel, so loading doesn't clobber saved parameter values.
 
 ## 2. Sending: `handleSendRequest`
 
 1. `UrlService.replacePathParams(url, pathParams)` replaces each `:key` with its value. Empty values leave the placeholder in place.
-2. Headers with an empty key are dropped and the rest become a `Record<string,string>`.
-3. `useRequestExecution.executeRequest(method, finalUrl, headers, body)` runs.
+2. `utils/variables.ts#substituteVariables` replaces each `{{name}}` (spaces inside the braces allowed) with the value from the **selected environment** (`AppDataContext.activeEnvironment`). This runs on the whole URL after step 1, so variables work in the URL, in query parameter values (they're part of the URL) and in path parameter values. It's a single pass: a value containing `{{…}}` isn't expanded again. **Headers and body aren't substituted yet** (KI-1).
+3. Headers with an empty key are dropped and the rest become a `Record<string,string>`.
+4. `useRequestExecution.executeRequest(method, finalUrl, headers, body)` runs.
 
-Send is disabled while a request is in flight, when the URL is empty, or when the URL isn't a valid `http:`/`https:` URL.
+Steps 1–2 also run on every edit (`resolvedUrl` memo), so the URL field can show the result ("Sends to …") or the reason it can't be sent. Send is disabled while a request is in flight, when the URL is empty, when it uses a variable the selected environment doesn't define (or no environment is selected), or when the resolved URL isn't a valid `http:`/`https:` URL. **Save** stays enabled for unknown variables, so a request can be saved for use with another environment.
 
 ## 3. Executing: `useRequestExecution` and `ApiService`
 

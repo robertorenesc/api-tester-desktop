@@ -22,6 +22,9 @@ interface AppDataContextType {
     dismissLoadIssue: () => void
     collections: Collection[]
     environments: Environment[]
+    /** The environment whose variables are applied to requests, if one is selected */
+    activeEnvironment: Environment | undefined
+    setActiveEnvironment: (name: string | undefined) => void
     addCollection: (collection: Collection) => void
     updateCollection: (index: number, collection: Collection) => void
     deleteCollection: (index: number) => void
@@ -181,6 +184,10 @@ export const AppDataProvider = ({ children }: AppDataProviderProps) => {
         }))
     }
 
+    const setActiveEnvironment = (name: string | undefined) => {
+        setAppData(prev => ({ ...prev, activeEnvironment: name }))
+    }
+
     const saveData = async (): Promise<boolean> => {
         const result = await storageService.save(appData)
         if (!result.success && result.error) {
@@ -199,6 +206,9 @@ export const AppDataProvider = ({ children }: AppDataProviderProps) => {
         dismissLoadIssue: () => setLoadIssue(null),
         collections: appData.collections,
         environments: appData.environments,
+        // Looked up by name; an environment that was deleted means none is selected
+        activeEnvironment: appData.environments.find(e => e.name === appData.activeEnvironment),
+        setActiveEnvironment,
         addCollection,
         updateCollection,
         deleteCollection,
