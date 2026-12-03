@@ -25,6 +25,8 @@ export interface Environment {
 export interface AppData {
     collections: Collection[]
     environments: Environment[]
+    /** Name of the environment whose variables are applied to requests; none when missing */
+    activeEnvironment?: string
 }
 
 export const defaultAppData: AppData = {

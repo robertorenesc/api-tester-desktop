@@ -151,7 +151,9 @@ const RequestPanelResponse = ({ response, isLoading }: RequestPanelResponseProps
                                 height="100%"
                                 extensions={[
                                     ...getLanguageExtension(),
-                                    EditorView.editable.of(false)
+                                    EditorView.editable.of(false),
+                                    // Wrap long lines (e.g. a long JSON string) instead of scrolling sideways
+                                    EditorView.lineWrapping
                                 ]}
                                 editable={false}
                                 readOnly={true}

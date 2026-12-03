@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react'
 import { Box, TextField, Button, Select, MenuItem, FormControl, InputLabel, CircularProgress } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material'
 import SendIcon from '@mui/icons-material/Send'
@@ -14,41 +13,19 @@ interface RequestPanelURLProps {
     onUrlChange: (url: string) => void
     onSend: () => void
     isLoading: boolean
+    /** Why the URL can't be sent (invalid, or an unknown variable); empty when it can */
+    urlError: string
+    /** The URL with variables filled in, shown under the field when it uses variables */
+    resolvedUrl?: string
     /** Receives a pasted curl command instead of it being typed into the URL */
     onPasteCurl?: (command: string) => void
 }
 
-const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isLoading, onPasteCurl }: RequestPanelURLProps) => {
-    const [urlError, setUrlError] = useState('')
+const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isLoading, urlError, resolvedUrl, onPasteCurl }: RequestPanelURLProps) => {
 
     const handleMethodChange = (event: SelectChangeEvent<HttpMethod>) => {
         onMethodChange(event.target.value as HttpMethod)
     }
-
-    const validateUrl = (value: string) => {
-        if (!value) {
-            setUrlError('')
-            return true
-        }
-
-        try {
-            const urlObj = new URL(value)
-            if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
-                setUrlError('URL must use HTTP or HTTPS protocol')
-                return false
-            } else {
-                setUrlError('')
-                return true
-            }
-        } catch {
-            setUrlError('Invalid URL format')
-            return false
-        }
-    }
-
-    useEffect(() => {
-        validateUrl(url)
-    }, [url])
 
     const handleUrlChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value
@@ -66,7 +43,7 @@ const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isL
     }
 
     const handleSend = () => {
-        if (validateUrl(url) && url) {
+        if (!urlError && url) {
             onSend()
         }
     }
@@ -98,7 +75,8 @@ const RequestPanelURL = ({ method, url, onMethodChange, onUrlChange, onSend, isL
                 onChange={handleUrlChange}
                 onPaste={handlePaste}
                 error={!!urlError}
-                helperText={urlError}
+                helperText={urlError || resolvedUrl}
+                slotProps={{ formHelperText: { sx: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } } }}
                 size="small"
             />
 

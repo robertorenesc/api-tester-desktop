@@ -26,7 +26,7 @@ Configured in `package.json` under `"build"`:
 |---|---|---|
 | `npm run electron:build:mac` | macOS arm64 | DMG + ZIP |
 | `npm run electron:build:mac-universal` | macOS universal | DMG + ZIP |
-| `npm run electron:build:win` | Windows x64 + arm64 | NSIS installer (`API Tester Setup <version>.exe`, x64 and arm64 in one) + portable x64 EXE |
+| `npm run electron:build:win` | Windows x64 + arm64 | NSIS installer (`API-Tester-Setup-<version>.exe`, x64 and arm64 in one) + portable x64 EXE and ZIP |
 | `npm run electron:build:all` | macOS, Windows, Linux | All of the above + AppImage, deb, rpm |
 | `npm run electron:build` | Current OS defaults | — |
 
@@ -75,7 +75,7 @@ flowchart LR
     ci -- success --> ver[Decide the version<br/>next-version.sh]
     ver -- only docs/tests/CI --> skip[No release]
     ver -- app changed --> mac[Package macOS<br/>dmg + zip, arm64 + x64]
-    ver --> win[Package Windows<br/>NSIS x64+arm64, portable]
+    ver --> win[Package Windows<br/>NSIS x64+arm64, portable exe + zip]
     ver -.-> lin[Package Linux<br/>disabled]
     mac --> pub[Publish job<br/>tag + gh release create]
     win --> pub
@@ -88,7 +88,7 @@ Design notes:
 - **The workflow creates the tag** (`gh release create --target <sha>`), with the version also written into `package.json` inside the build, so artifact names and the release always agree. Tags pushed with the workflow token don't trigger other workflows, so there's no second run.
 - **Unsigned builds.** No signing secrets are configured. macOS builds are **ad-hoc signed** (`-c.mac.identity=-`) so Apple Silicon Macs report an unidentified developer instead of a "damaged" app; this needs the `com.apple.security.cs.disable-library-validation` entitlement in `build/entitlements.mac.plist`. `CSC_FOR_PULL_REQUEST=true` makes PR builds sign too (electron-builder skips signing on PRs by default), and a `codesign --verify --deep --strict` step fails the job if the signature or hardened runtime is missing. Windows installers trigger SmartScreen.
 - **Linux installers are disabled.** The Linux entry of the packaging matrix is commented out, and so are the Linux rows in `.github/release-notes.md` and `docs/user/01-getting-started.md`; uncomment all three to bring them back. The Linux packaging config in `package.json` is kept, and `npx electron-builder --linux` still works locally. E2E tests still run on Linux in CI.
-- **Artifact names** have no spaces (`artifactName` in `package.json#build`), so download URLs are stable: `API-Tester-<version>-mac-arm64.dmg`, `API-Tester-Setup-<version>.exe`, `API-Tester-Portable-<version>.exe`, `API-Tester-<version>-linux-<arch>.AppImage`/`.deb`/`.rpm`.
+- **Artifact names** have no spaces (`artifactName` in `package.json#build`), so download URLs are stable: `API-Tester-<version>-mac-arm64.dmg`, `API-Tester-Setup-<version>.exe`, `API-Tester-Portable-<version>.exe`, `API-Tester-Portable-<version>.zip` (the unpacked app, x64; it uses `win.artifactName`, while NSIS and portable set their own), `API-Tester-<version>-linux-<arch>.AppImage`/`.deb`/`.rpm`.
 
 ### Adding code signing later
 

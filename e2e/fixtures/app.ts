@@ -113,6 +113,15 @@ export class ApiTesterApp {
     }
 
     // ---- cURL import ----------------------------------------------------
+    get environmentSelect() { return this.page.getByRole('combobox', { name: 'Environment' }) }
+
+    /** Choose the environment whose variables are applied; `null` for none. */
+    async selectEnvironment(name: string | null) {
+        await this.environmentSelect.click()
+        await this.page.getByRole('option', { name: name ?? 'No environment', exact: true }).click()
+        await expect(this.environmentSelect).toHaveText(name ?? 'No environment')
+    }
+
     get importButton() { return this.page.getByRole('button', { name: 'Import', exact: true }) }
     get importDialog() { return this.page.getByRole('dialog', { name: 'Import cURL' }) }
 

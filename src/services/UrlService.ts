@@ -1,15 +1,32 @@
 import type { Parameter } from '../components/RequestPanel/RequestPanelOptions/ParameterTable'
 
+/** URLSearchParams percent-encodes braces; keep `{{variables}}` readable (and substitutable) */
+const restoreVariableBraces = (url: string) => url.replace(/%7B%7B/gi, '{{').replace(/%7D%7D/gi, '}}')
+
+/** Splits a URL that `new URL()` can't parse, such as `{{baseUrl}}/users?id=1#top` */
+const splitUrl = (url: string) => {
+    const hashAt = url.indexOf('#')
+    const beforeHash = hashAt === -1 ? url : url.slice(0, hashAt)
+    const hash = hashAt === -1 ? '' : url.slice(hashAt)
+    const queryAt = beforeHash.indexOf('?')
+    return queryAt === -1
+        ? { base: beforeHash, query: '', hash }
+        : { base: beforeHash.slice(0, queryAt), query: beforeHash.slice(queryAt + 1), hash }
+}
+
 export class UrlService {
     /**
      * Parse query parameters from a URL string
      */
     static parseQueryParams(urlString: string): Parameter[] {
         try {
-            const urlObj = new URL(urlString)
+            const searchParams = URL.canParse(urlString)
+                ? new URL(urlString).searchParams
+                // A URL with variables (`{{baseUrl}}/users?page=1`) isn't parseable until sent
+                : new URLSearchParams(splitUrl(urlString).query)
             const params: Parameter[] = []
 
-            urlObj.searchParams.forEach((value, key) => {
+            searchParams.forEach((value, key) => {
                 params.push({ id: crypto.randomUUID(), key, value })
             })
 
@@ -31,6 +48,15 @@ export class UrlService {
         try {
             const validParams = params.filter(p => p.key.trim() !== '')
 
+            if (!URL.canParse(baseUrl)) {
+                // A URL with variables: rebuild the query string by hand, keep the rest as typed
+                const { base, hash } = splitUrl(baseUrl)
+                const searchParams = new URLSearchParams()
+                validParams.forEach(param => searchParams.set(param.key, param.value))
+                const query = searchParams.toString()
+                return restoreVariableBraces(`${base}${query ? `?${query}` : ''}${hash}`)
+            }
+
             if (validParams.length === 0) {
                 const urlObj = new URL(baseUrl)
                 return `${urlObj.origin}${urlObj.pathname}`
@@ -45,7 +71,7 @@ export class UrlService {
                 }
             })
 
-            return urlObj.toString()
+            return restoreVariableBraces(urlObj.toString())
         } catch {
             return baseUrl
         }

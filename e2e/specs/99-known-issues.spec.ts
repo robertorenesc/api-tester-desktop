@@ -11,12 +11,6 @@ import { MOCK_URL } from '../fixtures/mock-server'
  * `test.fail()` marker (and the doc entry) must be removed.
  */
 test.describe('Known issues', () => {
-    test('KI-1: environment variables are substituted into requests', async ({ app }) => {
-        test.fail(true, 'Variables can be defined but {{var}} placeholders are never resolved')
-        await app.setUrl('{{baseUrl}}/api/users')
-        await expect(app.sendButton).toBeEnabled({ timeout: 2_000 })
-    })
-
     test('KI-2: the body of 4xx/5xx responses is displayed', async ({ app }) => {
         test.fail(true, 'ApiService throws on !response.ok and the server body is replaced by a synthetic error')
         await app.setUrl(`${MOCK_URL}/api/users/99`)

@@ -36,8 +36,11 @@ const EnvironmentsPanel = ({
     const [newEnvName, setNewEnvName] = useState('')
     const [isAddingEnv, setIsAddingEnv] = useState(false)
 
+    // The environment selector refers to environments by name, so names must be unique
+    const isDuplicateName = environments.some(env => env.name === newEnvName.trim())
+
     const handleAddEnvironment = () => {
-        if (newEnvName.trim()) {
+        if (newEnvName.trim() && !isDuplicateName) {
             const newEnv: Environment = {
                 id: crypto.randomUUID(),
                 name: newEnvName.trim(),
@@ -136,13 +139,18 @@ const EnvironmentsPanel = ({
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') handleAddEnvironment()
                                 if (e.key === 'Escape') {
+                                    // Cancel only the new name: without this the dialog also gets
+                                    // Escape, closes and discards every unsaved change
+                                    e.stopPropagation()
                                     setIsAddingEnv(false)
                                     setNewEnvName('')
                                 }
                             }}
                             autoFocus
+                            error={isDuplicateName}
+                            helperText={isDuplicateName ? 'An environment with this name already exists' : undefined}
                         />
-                        <Button size="small" onClick={handleAddEnvironment}>
+                        <Button size="small" onClick={handleAddEnvironment} disabled={!newEnvName.trim() || isDuplicateName} sx={{ alignSelf: 'flex-start', mt: '4px' }}>
                             Add
                         </Button>
                     </Box>

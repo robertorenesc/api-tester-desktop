@@ -26,6 +26,24 @@ test.describe('Response formats', () => {
         await app.send()
         await expect.poll(() => app.responseText()).toBe('plain text response')
     })
+    test('long values wrap instead of widening the window', async ({ app }) => {
+        const longValue = 'lorem-ipsum-'.repeat(150)
+        await app.setUrl(`${MOCK_URL}/api/echo?note=${longValue}`)
+        await app.send()
+        await expect(app.responseStatus).toHaveText('200 OK')
+        // The editor only renders the lines on screen, so check the long one rather than parse it all
+        await expect.poll(() => app.responseText()).toContain(`"note": "${longValue}"`)
+
+        const overflow = await app.page.evaluate(() => {
+            const scroller = document.querySelector('[aria-label="Response"] .cm-scroller') as HTMLElement
+            return {
+                window: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                editor: scroller.scrollWidth - scroller.clientWidth,
+            }
+        })
+        // No horizontal scroll bar on the window or on the response body
+        expect(overflow).toEqual({ window: 0, editor: 0 })
+    })
 })
 
 test.describe('Validation and errors', () => {

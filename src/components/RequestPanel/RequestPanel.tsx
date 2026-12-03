@@ -13,6 +13,9 @@ import type { Parameter } from './RequestPanelOptions/ParameterTable'
 import type { BodyType, RequestData } from '../../types/storage'
 import { defaultContentType, resolveBodyType } from '../../utils/body'
 import { HEADER_HEIGHT, TAB_HEIGHT } from '../../theme'
+import { useAppData } from '../../contexts/AppDataContext'
+import { hasVariables, substituteVariables } from '../../utils/variables'
+import { ValidationService } from '../../utils/validation'
 
 interface RequestPanelProps {
     name: string
@@ -31,7 +34,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
 
     const [url, setUrl] = useState(initialRequestData?.url || '')
     const [saveDialogOpen, setSaveDialogOpen] = useState(false)
-    const [isUrlValid, setIsUrlValid] = useState(false)
+    const { activeEnvironment } = useAppData()
 
     // Use custom hook for request execution
     const { response, isLoading, executeRequest } = useRequestExecution()
@@ -165,10 +168,23 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
         }
     }, [url])
 
-    // Validate URL whenever it changes
-    useEffect(() => {
-        setIsUrlValid(UrlService.validateUrl(url))
-    }, [url])
+    // The URL that will be sent: path parameters, then {{variables}} of the selected environment
+    const resolvedUrl = useMemo(
+        () => substituteVariables(UrlService.replacePathParams(url, pathParams), activeEnvironment?.variables),
+        [url, pathParams, activeEnvironment]
+    )
+
+    const urlError = useMemo(() => {
+        if (!url) return ''
+        if (resolvedUrl.missing.length > 0) {
+            const names = resolvedUrl.missing.map(name => `{{${name}}}`).join(', ')
+            return activeEnvironment
+                ? `Not defined in "${activeEnvironment.name}": ${names}`
+                : `Select an environment to use ${names}`
+        }
+        return ValidationService.validateUrl(resolvedUrl.value).error ?? ''
+    }, [url, resolvedUrl, activeEnvironment])
+    const isUrlValid = !!url && !urlError
 
     // Update URL when query params change
     const handleQueryParamsChange = useCallback((params: Parameter[]) => {
@@ -182,10 +198,8 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
     }, [url])
 
     const handleSendRequest = useCallback(async () => {
-        if (!url) return
-
-        // Replace path parameters with actual values
-        const finalUrl = UrlService.replacePathParams(url, pathParams)
+        if (!isUrlValid) return
+        const finalUrl = resolvedUrl.value
 
         // Build headers record
         const headersRecord: Record<string, string> = {}
@@ -204,7 +218,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
         }
 
         await executeRequest(method, finalUrl, headersRecord, sendBody)
-    }, [url, pathParams, headers, method, body, bodyType, executeRequest])
+    }, [isUrlValid, resolvedUrl, headers, method, body, bodyType, executeRequest])
 
     const handleSaveRequest = useCallback(() => {
         setSaveDialogOpen(true)
@@ -268,7 +282,8 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
                 name={name}
                 onNameChange={onNameChange}
                 onSave={handleSaveRequest}
-                canSave={isUrlValid && !!url}
+                // A request may be saved with variables the current environment doesn't define
+                canSave={isUrlValid || (!!url && resolvedUrl.missing.length > 0)}
             />
             <Box sx={{ mb: 3 }}>
                 <RequestPanelURL
@@ -278,6 +293,8 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
                     onUrlChange={setUrl}
                     onSend={handleSendRequest}
                     isLoading={isLoading}
+                    urlError={urlError}
+                    resolvedUrl={hasVariables(url) && !urlError ? `Sends to ${resolvedUrl.value}` : undefined}
                     onPasteCurl={onImportCurl}
                 />
             </Box>
@@ -300,6 +317,7 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden',
+                        minWidth: 0,
                         maxWidth: 550
                     }}
                 >
@@ -324,7 +342,10 @@ const RequestPanel = ({ name, onNameChange, initialRequestData, onStateChange, o
                         borderRadius: 1,
                         display: 'flex',
                         flexDirection: 'column',
-                        overflow: 'hidden'
+                        overflow: 'hidden',
+                        // flex items default to min-width: auto, so a long response line would
+                        // widen the panel (and the window) instead of wrapping
+                        minWidth: 0
                     }}
                 >
                     <RequestPanelResponse response={response} isLoading={isLoading} />
